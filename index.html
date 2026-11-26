@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Validador Ético de Requisitos con IA · 7 Pilares / 52 Subpilares</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">⚖️</div>
+        <div>
+          <h1>Validador Ético de Requisitos con IA</h1>
+          <p class="subtitle">Triaje determinista y trazabilidad completa · 7 Pilares · 52 Subpilares · 252 Fragmentos (Libro de Códigos fijo)</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-load-demo" class="btn btn-ghost" type="button" title="Cargar 3 requisitos de ejemplo">Cargar ejemplos</button>
+        <button id="btn-theme" class="btn btn-ghost" type="button" title="Cambiar tema claro/oscuro">🌓 Tema</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Vistas principales">
+      <button class="tab active" data-tab="reqs" role="tab" aria-selected="true">1. Requisitos (<span id="count-reqs">0</span>)</button>
+      <button class="tab" data-tab="org" role="tab" aria-selected="false">2. Gobernanza del Proyecto (12)</button>
+      <button class="tab" data-tab="matrix" role="tab" aria-selected="false">3. Trazabilidad 52/52</button>
+      <button class="tab" data-tab="report" role="tab" aria-selected="false">4. Priorización y Exportar</button>
+    </nav>
+
+    <main id="main-content">
+      <!-- TAB 1: REQUISITOS -->
+      <section id="tab-reqs" class="tab-panel active">
+        <div class="reqs-layout">
+          <aside class="sidebar card">
+            <div class="sidebar-head">
+              <h2>Backlog de Requisitos</h2>
+              <button id="btn-new-req" class="btn btn-primary btn-sm" type="button">+ Nuevo</button>
+            </div>
+            <div id="req-list" class="req-list"></div>
+          </aside>
+
+          <div class="workspace">
+            <div id="req-empty" class="card empty-state" hidden>
+              <h3>No hay requisitos en el proyecto</h3>
+              <p>Crea un requisito nuevo o carga los ejemplos de prueba para comenzar el triaje ético.</p>
+              <div class="empty-actions">
+                <button id="btn-new-req-empty" class="btn btn-primary" type="button">+ Crear primer requisito</button>
+                <button id="btn-demo-empty" class="btn btn-ghost" type="button">Cargar 3 ejemplos</button>
+              </div>
+            </div>
+
+            <div id="req-editor" class="req-editor" hidden>
+              <div class="card req-meta-card">
+                <div class="form-row">
+                  <div class="field field-sm">
+                    <label for="req-code">ID / Código</label>
+                    <input id="req-code" type="text" placeholder="Ej: REQ-01">
+                  </div>
+                  <div class="field field-grow">
+                    <label for="req-title">Título corto del requisito</label>
+                    <input id="req-title" type="text" placeholder="Ej: Recomendador de cursos personalizado">
+                  </div>
+                  <div class="field-actions">
+                    <button id="btn-delete-req" class="btn btn-danger-ghost btn-sm" type="button">Eliminar</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="req-desc">Descripción del requisito de software</label>
+                  <textarea id="req-desc" rows="2" placeholder="Describe qué debe hacer el sistema en lenguaje funcional..."></textarea>
+                </div>
+              </div>
+
+              <div class="eval-grid">
+                <div class="card questions-card">
+                  <div class="card-head">
+                    <h2>Cuestionario adaptativo</h2>
+                    <span id="q-progress" class="pill-info"></span>
+                  </div>
+                  <div id="questions-container" class="questions-container"></div>
+                </div>
+
+                <div class="card results-card">
+                  <div class="card-head">
+                    <h2>Resultado del Triaje</h2>
+                    <span id="triage-badge" class="triage-badge"></span>
+                  </div>
+                  <div id="results-summary" class="results-summary"></div>
+                  <div id="findings-list" class="findings-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: GOBERNANZA ORGANIZACIONAL (12 SUBPILARES) -->
+      <section id="tab-org" class="tab-panel" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Auditoría de Gobernanza del Proyecto (12 subpilares organizacionales)</h2>
+              <p class="muted">Estos 12 subpilares no dependen de un requisito aislado, sino de cómo se gestiona todo el proyecto y la organización. Se evalúan una sola vez por proyecto.</p>
+            </div>
+            <div id="org-summary-pill" class="pill-info"></div>
+          </div>
+          <div id="org-list" class="org-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MATRIZ DE TRAZABILIDAD 52/52 -->
+      <section id="tab-matrix" class="tab-panel" hidden>
+        <div class="card">
+          <div class="card-head matrix-head">
+            <div>
+              <h2>Matriz Maestra de Trazabilidad (52 / 52 Subpilares)</h2>
+              <p class="muted">Conexión íntegra con los 7 pilares, 52 subpilares y 252 fragmentos de <code>mapa_codigos_etica_ia_2.html</code>.</p>
+            </div>
+            <div class="matrix-filters">
+              <input id="matrix-search" type="search" placeholder="Buscar subpilar, código o documento...">
+              <select id="matrix-scope-filter">
+                <option value="all">Todos los alcances (52)</option>
+                <option value="requisito">Solo requisito (32)</option>
+                <option value="mixto">Mixto: requisito + proyecto (8)</option>
+                <option value="organizacional">Organizacional / Proyecto (12)</option>
+              </select>
+            </div>
+          </div>
+          <div id="matrix-container" class="matrix-container"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PRIORIZACIÓN Y EXPORTAR -->
+      <section id="tab-report" class="tab-panel" hidden>
+        <div class="report-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2>Priorización Global de Requisitos</h2>
+              <div class="export-buttons">
+                <button id="btn-export-md" class="btn btn-primary btn-sm" type="button">Exportar Informe (.md)</button>
+                <button id="btn-export-csv" class="btn btn-ghost btn-sm" type="button">Exportar CSV</button>
+                <button id="btn-export-json" class="btn btn-ghost btn-sm" type="button">Exportar JSON</button>
+              </div>
+            </div>
+            <div id="priority-table-wrap" class="table-wrap"></div>
+          </div>
+
+          <div class="card">
+            <h2>Cobertura por Pilar en el Proyecto</h2>
+            <p class="muted">Frecuencia de subpilares detectados en requisitos + brechas organizacionales abiertas.</p>
+            <div id="pillar-bars" class="pillar-bars"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL DE TRAZABILIDAD DEL LIBRO DE CÓDIGOS -->
+  <div id="trace-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" id="modal-close-bg"></div>
+    <div class="modal-dialog card">
+      <div class="modal-head">
+        <div>
+          <span id="modal-pillar" class="modal-pillar"></span>
+          <h3 id="modal-title"></h3>
+        </div>
+        <button id="modal-close" class="btn btn-ghost btn-sm" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="data/codebook.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
+
