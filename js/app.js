@@ -535,26 +535,95 @@
     downloadFile("validador_etico_export.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
   }
 
+  function validateImportedPayload(parsed) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return "El archivo JSON debe contener un objeto raíz válido.";
+    }
+    if (!Array.isArray(parsed.requirements)) {
+      return "Falta el arreglo 'requirements' en el JSON.";
+    }
+
+    const qById = {};
+    engine.QUESTIONS.forEach((q) => {
+      qById[q.id] = {
+        type: q.type,
+        allowed: new Set(q.options.map((o) => o.v))
+      };
+    });
+
+    for (let i = 0; i < parsed.requirements.length; i++) {
+      const r = parsed.requirements[i];
+      if (!r || typeof r !== "object" || Array.isArray(r)) {
+        return `El requisito #${i + 1} no es un objeto válido.`;
+      }
+      if (r.code !== undefined && typeof r.code !== "string") {
+        return `El campo 'code' del requisito #${i + 1} debe ser texto.`;
+      }
+      if (r.title !== undefined && typeof r.title !== "string") {
+        return `El campo 'title' del requisito #${i + 1} debe ser texto.`;
+      }
+      if (r.desc !== undefined && typeof r.desc !== "string") {
+        return `El campo 'desc' del requisito #${i + 1} debe ser texto.`;
+      }
+      if (r.answers !== undefined) {
+        if (!r.answers || typeof r.answers !== "object" || Array.isArray(r.answers)) {
+          return `El campo 'answers' del requisito #${i + 1} debe ser un objeto.`;
+        }
+        for (const [qid, val] of Object.entries(r.answers)) {
+          const spec = qById[qid];
+          if (!spec) {
+            return `Pregunta desconocida '${qid}' en el requisito #${i + 1}.`;
+          }
+          if (spec.type === "single") {
+            if (typeof val !== "string" || !spec.allowed.has(val)) {
+              return `Valor inválido '${String(val)}' para '${qid}' en el requisito #${i + 1}.`;
+            }
+          } else {
+            if (!Array.isArray(val) || val.some((v) => typeof v !== "string" || !spec.allowed.has(v))) {
+              return `Lista de opciones inválida para '${qid}' en el requisito #${i + 1}.`;
+            }
+          }
+        }
+      }
+    }
+
+    if (parsed.organizationalAudit !== undefined) {
+      if (!parsed.organizationalAudit || typeof parsed.organizationalAudit !== "object" || Array.isArray(parsed.organizationalAudit)) {
+        return "El campo 'organizationalAudit' debe ser un objeto.";
+      }
+      const allowedOrgVals = new Set(["si", "parcial", "no", "na", ""]);
+      for (const [k, v] of Object.entries(parsed.organizationalAudit)) {
+        if (!engine.ORGANIZATIONAL_IDS.has(k)) {
+          return `Subpilar organizacional desconocido '${k}' en 'organizationalAudit'.`;
+        }
+        if (typeof v !== "string" || !allowedOrgVals.has(v)) {
+          return `Estado organizacional inválido '${String(v)}' para '${k}'.`;
+        }
+      }
+    }
+
+    return null;
+  }
+
   function importJSONFile(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || ""));
-        if (!parsed || !Array.isArray(parsed.requirements)) {
-          alert("El archivo JSON no tiene el formato esperado (falta 'requirements').");
+        const errMsg = validateImportedPayload(parsed);
+        if (errMsg) {
+          alert("JSON inválido: " + errMsg);
           return;
         }
         state.requirements = parsed.requirements.map((r) => ({
-          id: r.id || uid(),
+          id: typeof r.id === "string" && r.id ? r.id : uid(),
           code: r.code || "REQ",
           title: r.title || "Requisito importado",
           desc: r.desc || "",
           answers: { ...engine.defaultAnswers(), ...(r.answers || {}) }
         }));
-        state.orgAudit = parsed.organizationalAudit && typeof parsed.organizationalAudit === "object"
-          ? parsed.organizationalAudit
-          : {};
+        state.orgAudit = parsed.organizationalAudit ? { ...parsed.organizationalAudit } : {};
         state.activeReqId = state.requirements[0] ? state.requirements[0].id : null;
         saveState();
         renderAll();

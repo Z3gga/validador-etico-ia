@@ -801,7 +801,12 @@
     if (hasCritical) {
       triage = "critico";
       triageLabel = "Crítico · Posible Uso Incompatible";
-    } else if (highCount > 0 || medHighCount >= 4 || findings.length >= 8) {
+    } else if (
+      highCount >= 2 ||
+      (findings.some((f) => f.score >= 9) && findings.length >= 3) ||
+      medHighCount >= 5 ||
+      findings.length >= 9
+    ) {
       triage = "alto";
       triageLabel = "Alto · Revisión Ética Obligatoria";
     } else if (findings.length > 0) {
