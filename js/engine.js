@@ -370,7 +370,7 @@
       eval: (a) => {
         if (has(a.q8, "sesgo_datos") && !has(a.q5, "calidad_datos")) {
           return {
-            score: 9,
+            score: 7,
             reason: "Usa datos históricos o demográficos con riesgo de reproducir y amplificar sesgos.",
             action: "Auditar sesgos en datos de entrenamiento y documentar limitaciones de representatividad."
           };
@@ -795,7 +795,8 @@
     let triage = "bajo";
     let triageLabel = "Riesgo Bajo · Flujo Normal";
     const hasCritical = findings.some((f) => f.critical);
-    const highCount = findings.filter((f) => f.critical || f.score >= 8).length;
+    const groupOf = (f) => (f.id === "3.1" || f.id === "3.2" ? "sesgo" : f.id);
+    const highCount = new Set(findings.filter((f) => f.critical || f.score >= 8).map(groupOf)).size;
     const medHighCount = findings.filter((f) => f.score >= 7).length;
 
     if (hasCritical) {
