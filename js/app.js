@@ -255,7 +255,7 @@
     if (res.findings.length === 0) {
       sum.innerHTML = `No se detectaron riesgos éticos activos para este requisito. Puede continuar al flujo normal de especificación y desarrollo.`;
     } else {
-      sum.innerHTML = `<strong>${primary.length} focos principales</strong> de atención inmediata${secondary.length ? ` (+ ${secondary.length} complementarios desplegables)` : ""} · Prioridad: <strong>${res.priorityScore}</strong>.`;
+      sum.innerHTML = `<strong>${primary.length} focos principales</strong> de atención inmediata${secondary.length ? ` (+ ${secondary.length} complementarios desplegables)` : ""} · Prioridad: <strong>${res.priorityScore}</strong>. <span class="muted" style="font-size:0.82rem">Ordenado por criticidad, peso heurístico (6–10) y respaldo en marcos/citas.</span>`;
     }
 
     const list = document.getElementById("findings-list");
@@ -270,7 +270,7 @@
           <span class="finding-title">${esc(f.meta.name)}</span>
           <div class="finding-badges">
             <span class="scope-tag">${f.meta.scope === "mixto" ? "Mixto" : "Requisito"}</span>
-            <span class="scope-tag">Peso ${f.score}/10</span>
+            <span class="scope-tag" title="${f.meta.docs.length} marcos · ${f.meta.fragmentCount} citas">Peso ${f.score}/10 · ${f.meta.docs.length}M</span>
           </div>
         </div>
         <div class="muted" style="font-size:0.78rem">${esc(f.meta.pillarName)}</div>
@@ -393,11 +393,15 @@
     if (!state.requirements.length) {
       wrap.innerHTML = `<p class="muted">Agrega requisitos en la pestaña 1 para ver la tabla de priorización.</p>`;
     } else {
+      const triageRank = { critico: 4, alto: 3, medio: 2, bajo: 1 };
       const rows = state.requirements.map((req) => {
         const res = engine.evaluateRequirement(req.answers, subIndex);
         res.findings.forEach((f) => pillarCounts[f.meta.pillarIndex]++);
         return { req, res };
-      }).sort((a, b) => b.res.priorityScore - a.res.priorityScore);
+      }).sort((a, b) =>
+        (triageRank[b.res.triage] || 0) - (triageRank[a.res.triage] || 0) ||
+        b.res.priorityScore - a.res.priorityScore
+      );
 
       wrap.innerHTML = `
         <table>
@@ -531,6 +535,36 @@
     downloadFile("validador_etico_export.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
   }
 
+  function importJSONFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        if (!parsed || !Array.isArray(parsed.requirements)) {
+          alert("El archivo JSON no tiene el formato esperado (falta 'requirements').");
+          return;
+        }
+        state.requirements = parsed.requirements.map((r) => ({
+          id: r.id || uid(),
+          code: r.code || "REQ",
+          title: r.title || "Requisito importado",
+          desc: r.desc || "",
+          answers: { ...engine.defaultAnswers(), ...(r.answers || {}) }
+        }));
+        state.orgAudit = parsed.organizationalAudit && typeof parsed.organizationalAudit === "object"
+          ? parsed.organizationalAudit
+          : {};
+        state.activeReqId = state.requirements[0] ? state.requirements[0].id : null;
+        saveState();
+        renderAll();
+      } catch (err) {
+        alert("No se pudo leer el archivo JSON: " + err.message);
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
   function esc(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -593,6 +627,14 @@
   document.getElementById("btn-export-md").addEventListener("click", exportMarkdown);
   document.getElementById("btn-export-csv").addEventListener("click", exportCSV);
   document.getElementById("btn-export-json").addEventListener("click", exportJSON);
+  document.getElementById("btn-import-json").addEventListener("click", () => {
+    document.getElementById("import-json-input").click();
+  });
+  document.getElementById("import-json-input").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    importJSONFile(file);
+    e.target.value = "";
+  });
 
   const closeModal = () => { document.getElementById("trace-modal").hidden = true; };
   document.getElementById("modal-close").addEventListener("click", closeModal);

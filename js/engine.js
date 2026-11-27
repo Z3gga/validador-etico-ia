@@ -784,14 +784,24 @@
       }
     }
 
-    findings.sort((a, b) => (b.critical ? 1 : 0) - (a.critical ? 1 : 0) || b.score - a.score || a.id.localeCompare(b.id));
+    findings.sort((a, b) =>
+      (b.critical ? 1 : 0) - (a.critical ? 1 : 0) ||
+      b.score - a.score ||
+      (b.meta ? b.meta.docs.length : 0) - (a.meta ? a.meta.docs.length : 0) ||
+      (b.meta ? b.meta.fragmentCount : 0) - (a.meta ? a.meta.fragmentCount : 0) ||
+      a.id.localeCompare(b.id)
+    );
 
     let triage = "bajo";
     let triageLabel = "Riesgo Bajo · Flujo Normal";
-    if (findings.some((f) => f.critical)) {
+    const hasCritical = findings.some((f) => f.critical);
+    const highCount = findings.filter((f) => f.critical || f.score >= 8).length;
+    const medHighCount = findings.filter((f) => f.score >= 7).length;
+
+    if (hasCritical) {
       triage = "critico";
       triageLabel = "Crítico · Posible Uso Incompatible";
-    } else if (findings.some((f) => f.score >= 8) || findings.length >= 5) {
+    } else if (highCount > 0 || medHighCount >= 4 || findings.length >= 8) {
       triage = "alto";
       triageLabel = "Alto · Revisión Ética Obligatoria";
     } else if (findings.length > 0) {
@@ -800,7 +810,10 @@
     }
 
     const maxScore = findings.length ? Math.max(...findings.map((f) => f.score)) : 0;
-    const priorityScore = findings.length ? Math.round(maxScore * 10 + Math.min(findings.length, 10) * 2) : 0;
+    const avgScore = findings.length ? findings.reduce((acc, f) => acc + f.score, 0) / findings.length : 0;
+    const priorityScore = findings.length
+      ? Math.round((hasCritical ? 20 : 0) + maxScore * 10 + highCount * 4 + avgScore * 2 + Math.min(findings.length, 10))
+      : 0;
 
     return {
       triage,
