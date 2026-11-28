@@ -43,6 +43,7 @@
           </aside>
 
           <div class="workspace">
+            <p class="muted" style="margin:0 0 10px">Aquí se evalúa cada requisito contra las 40 reglas de subpilares evaluables. El motor devuelve los problemas éticos del requisito, cada uno con su peso. El puntaje ético es la suma de los 5 más graves dividida entre 5. Además se indican la importancia y el alcance del requisito, que dan la necesidad. El resultado sirve para saber qué problemas tiene cada requisito y cuánto pesan.</p>
             <div id="req-empty" class="card empty-state" hidden>
               <h3>No hay requisitos en el proyecto</h3>
               <p>Crea un requisito nuevo o carga los ejemplos de prueba para comenzar el triaje ético.</p>
@@ -123,7 +124,7 @@
           <div class="card-head">
             <div>
               <h2>Auditoría de Gobernanza del Proyecto (12 subpilares organizacionales)</h2>
-              <p class="muted">Estos 12 subpilares no dependen de un requisito aislado, sino de cómo se gestiona todo el proyecto y la organización. Se evalúan una sola vez por proyecto.</p>
+              <p class="muted">Aquí se responden 12 controles que dependen de la organización, no de un requisito concreto. Se responden una vez por proyecto. Un control en «sí cumple» o «parcial» amortigua el puntaje de los problemas que cubre. Un control en «no cumple» no amortigua nada, pero aparece como brecha.</p>
             </div>
             <div id="org-summary-pill" class="pill-info"></div>
           </div>
@@ -137,7 +138,7 @@
           <div class="card-head">
             <div>
               <h2>Integración (Fase 3 · Puntaje completo por requisito)</h2>
-              <p class="muted">Puntaje completo = Puntaje ético − Amortiguación + Necesidad (K = 5). Los requisitos críticos se marcan aquí sin separarse; su bloque aparte está en la pestaña 4.</p>
+              <p class="muted">Junta lo de las dos pestañas anteriores para cada requisito. Muestra el puntaje ético, la amortiguación que aporta la organización y la necesidad. El puntaje completo es puntaje ético − amortiguación + necesidad. Se ven las tres partes para entender qué pesó más en cada requisito.</p>
             </div>
             <span id="integration-summary-pill" class="pill-info"></span>
           </div>
@@ -151,7 +152,7 @@
           <div class="card-head">
             <div>
               <h2>Ranking y plan (Fase 4 · Método v3.2)</h2>
-              <p class="muted"><strong>Aviso:</strong> este ranking es un ordenamiento transparente de apoyo para <strong>revisión humana</strong>, no una decisión automática. Puntaje completo = Puntaje ético − Amortiguación + Necesidad (K = 5).</p>
+              <p class="muted">Ordena los requisitos para decidir por dónde empezar a corregir. Los requisitos con triaje crítico van primero, fuera del ranking. El resto se ordena por puntaje completo. Para cada requisito se indican los subpilares a corregir y qué otros requisitos mejoraría cada corrección. Es un orden para revisión humana, no una decisión automática.</p>
             </div>
             <span id="plan-summary-pill" class="pill-info"></span>
           </div>
@@ -162,7 +163,7 @@
           <div class="card-head">
             <div>
               <h2>Revisión inmediata, fuera del ranking</h2>
-              <p class="muted">Requisitos con nivel de triaje crítico. Se muestran siempre arriba, ordenados por puntaje completo.</p>
+              <p class="muted">Son requisitos con un problema grave que no se compensa con otros factores, por ejemplo vigilancia encubierta o puntuación ciudadana. Deben revisarse antes de seguir, por eso no compiten en el ranking.</p>
             </div>
           </div>
           <div id="plan-critical-wrap"></div>
@@ -181,13 +182,13 @@
         <div class="report-grid" style="margin-bottom:16px">
           <div class="card">
             <h2>Brechas organizacionales abiertas</h2>
-            <p class="muted">Controles en «parcial» o «no cumple» y requisitos afectados por vínculo directo (fuera del puntaje).</p>
+            <p class="muted">Son los controles en «parcial» o «no cumple», junto con los requisitos que afectan por vínculo directo. No cambian el puntaje. Sirven para saber qué mejorar en el proyecto.</p>
             <div id="plan-gaps-wrap"></div>
           </div>
 
           <div class="card">
             <h2>Prueba de sensibilidad (7 variantes)</h2>
-            <p class="muted">Cambios de posición en el orden completo (incluyendo críticos) al variar los supuestos del método.</p>
+            <p class="muted">Repite el cálculo con supuestos alternativos: necesidad más grande o más pequeña, otros factores, vínculos indirectos o un tope K distinto. Si el orden casi no cambia, el resultado es robusto. Si cambia mucho, el resultado depende de un supuesto y hay que decirlo.</p>
             <div id="plan-sensitivity-wrap"></div>
           </div>
         </div>
@@ -229,6 +230,7 @@
         </div>
         <button id="codebook-modal-close" class="btn btn-ghost btn-sm" type="button" aria-label="Cerrar">✕</button>
       </div>
+      <p class="muted" style="margin:0 0 12px">Muestra los 52 subpilares del libro de códigos y de dónde sale cada uno: documentos, códigos y fragmentos. Sirve para comprobar que cada subpilar del método tiene respaldo en las fuentes.</p>
       <div class="matrix-filters" style="margin-bottom:14px">
         <input id="codebook-search" type="search" placeholder="Buscar subpilar, código o documento..." style="flex:1 1 260px">
         <select id="codebook-scope-filter">
