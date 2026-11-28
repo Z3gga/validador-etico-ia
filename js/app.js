@@ -193,7 +193,7 @@
     alcEl.value = alcVal;
 
     const f1 = priority.fase1Deteccion([], { importancia: req.importancia, alcance: req.alcance });
-    const signo = f1.necesidad > 0 ? `+${f1.necesidad}` : String(f1.necesidad);
+    const signo = priority.formatearNumero(f1.necesidad, { signoPositivo: true });
     if (f1.advertencias.length > 0) {
       warnEl.innerHTML = `<span class="triage-dot t-medio">Advertencia</span> ${esc(f1.advertencias.join(" "))} Necesidad usada: <strong>${esc(signo)}</strong>.`;
     } else {
@@ -439,7 +439,7 @@
       wrap.innerHTML = `
         <table>
           <thead>
-            <tr><th>ID</th><th>Requisito</th><th>Triaje</th><th>Subpilares detectados</th><th>Prioridad</th></tr>
+            <tr><th>ID</th><th>Requisito</th><th>Triaje</th><th>Subpilares detectados</th><th>Índice de triaje</th></tr>
           </thead>
           <tbody>
             ${rows.map(({ req, res }) => `
@@ -477,8 +477,8 @@
     `).join("");
   }
 
-  function fmt2(n) {
-    return Number(n).toFixed(2).replace(".", ",");
+  function fmt2(n, opts) {
+    return priority.formatearNumero(n, opts);
   }
 
   function renderPlan() {
@@ -541,7 +541,8 @@
             </thead>
             <tbody>
               ${items.map((item) => {
-                const necTxt = item.necesidad > 0 ? `+${fmt2(item.necesidad)}` : fmt2(item.necesidad);
+                const necTxt = fmt2(item.necesidad, { signoPositivo: true });
+                const amortTxt = fmt2(-item.amortiguacion);
                 const warnMark = (item.sinEvaluar.importancia || item.sinEvaluar.alcance)
                   ? ` <span class="scope-tag" title="${esc(item.advertencias.join(" "))}">⚠ def. 2</span>`
                   : "";
@@ -551,7 +552,7 @@
                     <td><strong>${esc(item.code)}</strong></td>
                     <td>${esc(item.title)}${warnMark}</td>
                     <td>${fmt2(item.puntajeEtico)}</td>
-                    <td>−${fmt2(item.amortiguacion)}</td>
+                    <td>${amortTxt}</td>
                     <td>${necTxt}</td>
                     <td><strong>${fmt2(item.puntajeCompleto)}</strong></td>
                   </tr>
@@ -637,7 +638,7 @@
         } else if (!b.requisitosAfectados.length) {
           affText = `<p class="muted" style="font-size:0.84rem;margin:4px 0 0">Sin requisitos afectados actualmente (vínculos directos: ${esc(b.subpilaresDirectos.join(", "))}).</p>`;
         } else {
-          affText = `<p style="font-size:0.86rem;margin:4px 0 0"><strong>Requisitos afectados:</strong> ${b.requisitosAfectados.map((r) => `${esc(r.code)} (${r.subpilares.map((s) => `${esc(s.id)}${s.enPuntaje ? "*" : ""}`).join(", ")})`).join(" · ")}</p>`;
+          affText = `<p style="font-size:0.86rem;margin:4px 0 0"><strong>Requisitos afectados:</strong> ${b.requisitosAfectados.map((r) => `${esc(r.code)} (${r.subpilares.map((s) => esc(s.id)).join(", ")})`).join(" · ")}</p>`;
         }
         return `
           <div class="org-item" style="margin-bottom:8px">
@@ -721,7 +722,7 @@
     state.requirements.forEach((req) => {
       const res = engine.evaluateRequirement(req.answers, subIndex);
       lines.push(`### ${req.code}: ${req.title}`);
-      lines.push(`- **Triaje:** ${res.triageLabel} (Prioridad: ${res.priorityScore})`);
+      lines.push(`- **Triaje:** ${res.triageLabel} (Índice de triaje: ${res.priorityScore})`);
       if (req.desc) lines.push(`- **Descripción:** ${req.desc}`);
       if (!res.findings.length) {
         lines.push("- Sin riesgos éticos activos.");
@@ -743,7 +744,7 @@
   }
 
   function exportCSV() {
-    const rows = [["ID", "Titulo", "Triaje", "Prioridad", "Subpilares"]];
+    const rows = [["ID", "Titulo", "Triaje", "Índice de triaje", "Subpilares"]];
     state.requirements.forEach((req) => {
       const res = engine.evaluateRequirement(req.answers, subIndex);
       rows.push([

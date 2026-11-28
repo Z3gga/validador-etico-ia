@@ -44,6 +44,15 @@
     return val === 0 ? 0 : val;
   }
 
+  function formatearNumero(n, opts) {
+    const cfg = opts || {};
+    const val = redondear2(n);
+    if (val === 0) return "0,00";
+    const absTxt = Math.abs(val).toFixed(2).replace(".", ",");
+    if (val < 0) return `−${absTxt}`;
+    return cfg.signoPositivo ? `+${absTxt}` : absTxt;
+  }
+
   // Función pura de la parte 1 (compatible con 3 argumentos y factores opcionales)
   function amortiguacion(hallazgos, controlesPorSubpilar, K = 5, factoresCustom) {
     if (!Array.isArray(hallazgos) || !K || K <= 0) return 0;
@@ -405,6 +414,7 @@
     VINCULOS_INDIRECTOS,
     DEFAULT_FACTORES,
     redondear2,
+    formatearNumero,
     amortiguacion,
     fase1Deteccion,
     construirControlesPorSubpilar,
