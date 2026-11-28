@@ -17,17 +17,17 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btn-open-codebook" class="btn btn-ghost" type="button" title="Explorar los 52 subpilares del libro de códigos">Libro de códigos</button>
         <button id="btn-load-demo" class="btn btn-ghost" type="button" title="Cargar 3 requisitos de ejemplo">Cargar ejemplos</button>
         <button id="btn-theme" class="btn btn-ghost" type="button" title="Cambiar tema claro/oscuro">🌓 Tema</button>
       </div>
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Vistas principales">
-      <button class="tab active" data-tab="reqs" role="tab" aria-selected="true">1. Requisitos (<span id="count-reqs">0</span>)</button>
-      <button class="tab" data-tab="org" role="tab" aria-selected="false">2. Gobernanza del Proyecto (12)</button>
-      <button class="tab" data-tab="matrix" role="tab" aria-selected="false">3. Trazabilidad 52/52</button>
-      <button class="tab" data-tab="report" role="tab" aria-selected="false">4. Priorización y Exportar</button>
-      <button class="tab" data-tab="plan" role="tab" aria-selected="false">5. Plan de reparación</button>
+      <button class="tab active" data-tab="reqs" role="tab" aria-selected="true">1. Detección (<span id="count-reqs">0</span>)</button>
+      <button class="tab" data-tab="org" role="tab" aria-selected="false">2. Empresa (12)</button>
+      <button class="tab" data-tab="integration" role="tab" aria-selected="false">3. Integración</button>
+      <button class="tab" data-tab="plan" role="tab" aria-selected="false">4. Ranking y plan</button>
     </nav>
 
     <main id="main-content">
@@ -131,58 +131,26 @@
         </div>
       </section>
 
-      <!-- TAB 3: MATRIZ DE TRAZABILIDAD 52/52 -->
-      <section id="tab-matrix" class="tab-panel" hidden>
+      <!-- TAB 3: INTEGRACIÓN (FASE 3) -->
+      <section id="tab-integration" class="tab-panel" hidden>
         <div class="card">
-          <div class="card-head matrix-head">
+          <div class="card-head">
             <div>
-              <h2>Matriz Maestra de Trazabilidad (52 / 52 Subpilares)</h2>
-              <p class="muted">Conexión íntegra con los 7 pilares, 52 subpilares y 252 fragmentos de <code>mapa_codigos_etica_ia_2.html</code>.</p>
+              <h2>Integración (Fase 3 · Puntaje completo por requisito)</h2>
+              <p class="muted">Puntaje completo = Puntaje ético − Amortiguación + Necesidad (K = 5). Los requisitos críticos se marcan aquí sin separarse; su bloque aparte está en la pestaña 4.</p>
             </div>
-            <div class="matrix-filters">
-              <input id="matrix-search" type="search" placeholder="Buscar subpilar, código o documento...">
-              <select id="matrix-scope-filter">
-                <option value="all">Todos los alcances (52)</option>
-                <option value="requisito">Solo requisito (32)</option>
-                <option value="mixto">Mixto: requisito + proyecto (8)</option>
-                <option value="organizacional">Organizacional / Proyecto (12)</option>
-              </select>
-            </div>
+            <span id="integration-summary-pill" class="pill-info"></span>
           </div>
-          <div id="matrix-container" class="matrix-container"></div>
+          <div id="integration-wrap"></div>
         </div>
       </section>
 
-      <!-- TAB 4: PRIORIZACIÓN Y EXPORTAR -->
-      <section id="tab-report" class="tab-panel" hidden>
-        <div class="report-grid">
-          <div class="card">
-            <div class="card-head">
-              <h2>Priorización Global de Requisitos</h2>
-              <div class="export-buttons">
-                <button id="btn-export-md" class="btn btn-primary btn-sm" type="button">Exportar Informe (.md)</button>
-                <button id="btn-export-csv" class="btn btn-ghost btn-sm" type="button">Exportar CSV</button>
-                <button id="btn-export-json" class="btn btn-ghost btn-sm" type="button">Exportar JSON</button>
-                <button id="btn-import-json" class="btn btn-ghost btn-sm" type="button">Importar JSON</button>
-                <input id="import-json-input" type="file" accept=".json,application/json" hidden>
-              </div>
-            </div>
-            <div id="priority-table-wrap" class="table-wrap"></div>
-          </div>
-
-          <div class="card">
-            <h2>Cobertura por Pilar en el Proyecto</h2>
-            <p class="muted">Frecuencia de subpilares detectados en requisitos + brechas organizacionales abiertas.</p>
-            <div id="pillar-bars" class="pillar-bars"></div>
-          </div>
-        </div>
-      </section>
-      <!-- TAB 5: PLAN DE REPARACIÓN (MÉTODO V3.2) -->
+      <!-- TAB 4: RANKING Y PLAN (FASE 4) -->
       <section id="tab-plan" class="tab-panel" hidden>
         <div class="card" style="margin-bottom:16px">
           <div class="card-head">
             <div>
-              <h2>Plan de reparación (Método v3.2 · 4 fases)</h2>
+              <h2>Ranking y plan (Fase 4 · Método v3.2)</h2>
               <p class="muted"><strong>Aviso:</strong> este ranking es un ordenamiento transparente de apoyo para <strong>revisión humana</strong>, no una decisión automática. Puntaje completo = Puntaje ético − Amortiguación + Necesidad (K = 5).</p>
             </div>
             <span id="plan-summary-pill" class="pill-info"></span>
@@ -190,45 +158,88 @@
           <div id="plan-warnings"></div>
         </div>
 
-        <div class="report-grid">
-          <div style="display:flex;flex-direction:column;gap:16px">
-            <div id="plan-critical-card" class="card" hidden>
-              <div class="card-head">
-                <div>
-                  <h2>Revisión inmediata, fuera del ranking</h2>
-                  <p class="muted">Requisitos con nivel de triaje crítico. Se muestran siempre arriba, ordenados por puntaje completo.</p>
-                </div>
-              </div>
-              <div id="plan-critical-wrap"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <h2>Ranking de priorización y plan de corrección</h2>
-                  <p class="muted">Ordenado por puntaje completo, luego puntaje ético y código. Se listan todos los hallazgos; solo los K destacados entran en el puntaje.</p>
-                </div>
-              </div>
-              <div id="plan-ranking-wrap"></div>
+        <div id="plan-critical-card" class="card" style="margin-bottom:16px" hidden>
+          <div class="card-head">
+            <div>
+              <h2>Revisión inmediata, fuera del ranking</h2>
+              <p class="muted">Requisitos con nivel de triaje crítico. Se muestran siempre arriba, ordenados por puntaje completo.</p>
             </div>
           </div>
+          <div id="plan-critical-wrap"></div>
+        </div>
 
-          <div style="display:flex;flex-direction:column;gap:16px">
-            <div class="card">
-              <h2>Brechas organizacionales abiertas</h2>
-              <p class="muted">Controles en «parcial» o «no cumple» y requisitos afectados por vínculo directo (fuera del puntaje).</p>
-              <div id="plan-gaps-wrap"></div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head">
+            <div>
+              <h2>Ranking de priorización y plan de corrección</h2>
+              <p class="muted">Ordenado por puntaje completo, luego puntaje ético y código. Se listan todos los hallazgos; solo los K destacados entran en el puntaje.</p>
             </div>
+          </div>
+          <div id="plan-ranking-wrap"></div>
+        </div>
 
-            <div class="card">
-              <h2>Prueba de sensibilidad (7 variantes)</h2>
-              <p class="muted">Cambios de posición en el orden completo (incluyendo críticos) al variar los supuestos del método.</p>
-              <div id="plan-sensitivity-wrap"></div>
+        <div class="report-grid" style="margin-bottom:16px">
+          <div class="card">
+            <h2>Brechas organizacionales abiertas</h2>
+            <p class="muted">Controles en «parcial» o «no cumple» y requisitos afectados por vínculo directo (fuera del puntaje).</p>
+            <div id="plan-gaps-wrap"></div>
+          </div>
+
+          <div class="card">
+            <h2>Prueba de sensibilidad (7 variantes)</h2>
+            <p class="muted">Cambios de posición en el orden completo (incluyendo críticos) al variar los supuestos del método.</p>
+            <div id="plan-sensitivity-wrap"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <h2>Cobertura por Pilar en el Proyecto</h2>
+          <p class="muted">Frecuencia de subpilares detectados en requisitos + brechas organizacionales abiertas.</p>
+          <div id="pillar-bars" class="pillar-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head" style="margin-bottom:0;align-items:center">
+            <div>
+              <h2>Exportar e importar</h2>
+              <p class="muted">Descarga informes, matriz 52/52 o respalda/carga el proyecto completo en JSON.</p>
+            </div>
+            <div class="export-buttons">
+              <button id="btn-export-md" class="btn btn-primary btn-sm" type="button">Exportar Informe (.md)</button>
+              <button id="btn-export-csv" class="btn btn-ghost btn-sm" type="button">Exportar CSV</button>
+              <button id="btn-export-json" class="btn btn-ghost btn-sm" type="button">Exportar JSON</button>
+              <button id="btn-import-json" class="btn btn-ghost btn-sm" type="button">Importar JSON</button>
+              <button id="btn-export-matrix-csv" class="btn btn-ghost btn-sm" type="button">Exportar matriz 52/52 (CSV)</button>
+              <input id="import-json-input" type="file" accept=".json,application/json" hidden>
             </div>
           </div>
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL DE LIBRO DE CÓDIGOS 52/52 -->
+  <div id="codebook-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="codebook-modal-title">
+    <div class="modal-backdrop" id="codebook-modal-close-bg"></div>
+    <div class="modal-dialog card" style="width:min(1120px,100%)">
+      <div class="modal-head">
+        <div>
+          <span class="modal-pillar">7 Pilares · 52 Subpilares · 252 Fragmentos</span>
+          <h3 id="codebook-modal-title">Libro de códigos (52/52)</h3>
+        </div>
+        <button id="codebook-modal-close" class="btn btn-ghost btn-sm" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="matrix-filters" style="margin-bottom:14px">
+        <input id="codebook-search" type="search" placeholder="Buscar subpilar, código o documento..." style="flex:1 1 260px">
+        <select id="codebook-scope-filter">
+          <option value="all">Todos los alcances (52)</option>
+          <option value="requisito">Solo requisito (32)</option>
+          <option value="mixto">Mixto: requisito + proyecto (8)</option>
+          <option value="organizacional">Organizacional / Proyecto (12)</option>
+        </select>
+      </div>
+      <div id="codebook-modal-body" class="modal-body"></div>
+    </div>
   </div>
 
   <!-- MODAL DE TRAZABILIDAD DEL LIBRO DE CÓDIGOS -->

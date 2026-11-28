@@ -22,26 +22,29 @@ Herramienta web autocontenida de **triaje determinista y priorización temprana 
 ## Estructura del proyecto
 
 ```text
-Validador etico/
-├── index.html          # Interfaz principal con 4 pestañas y modal de trazabilidad
+validador-etico-ia/
+├── index.html          # Interfaz principal con 4 pestañas (una por fase) y modal de trazabilidad
 ├── styles.css          # Estilos (modo claro y oscuro)
 ├── data/
 │   └── codebook.js     # Libro de códigos fijo: 7 pilares, 52 subpilares, 252 fragmentos
+├── docs/
+│   ├── Metodo_priorizacion_v3_2_proceso.md
+│   └── Tabla_vinculos_controles_subpilares_BORRADOR.md
 └── js/
     ├── engine.js       # Cuestionario adaptativo, 40 reglas de requisito y 12 organizacionales
-    └── app.js          # Lógica de interfaz, backlog, trazabilidad y exportación
+    ├── priority.js     # Módulo de priorización en 4 fases (método v3.2) y prueba de sensibilidad
+    └── app.js          # Lógica de interfaz, backlog, integración, ranking y exportación
 ```
 
 ---
 
-## Cómo usar
+## Cómo usar (4 pestañas · 4 fases del método v3.2)
 
 1. Abre `index.html` en tu navegador (doble clic o arrastrando el archivo).
-2. En la pestaña **1. Requisitos**, haz clic en **Cargar ejemplos** para probar casos precargados o presiona **+ Nuevo** para evaluar tus propios requisitos.
-3. Responde el cuestionario adaptativo según lo que especifica el requisito y revisa en vivo el nivel de triaje (`Crítico`, `Alto`, `Medio`, `Bajo`) y las acciones sugeridas.
-4. En **2. Gobernanza del Proyecto (12)**, evalúa una sola vez las prácticas organizacionales del proyecto.
-5. En **3. Trazabilidad 52/52**, explora o filtra todos los subpilares, códigos y citas de los marcos fuente.
-6. En **4. Priorización y Exportar**, revisa el orden de prioridad del backlog y descarga el informe en `.md`, `.csv` o `.json`.
+2. **1. Detección**: carga los ejemplos de prueba o crea nuevos requisitos, define **importancia** y **alcance** (necesidad), responde el cuestionario adaptativo y revisa en vivo el triaje, el puntaje ético y el modal de trazabilidad («Ver códigos y fragmentos»).
+3. **2. Empresa**: evalúa una sola vez los 12 controles organizacionales del proyecto (`Sí cumple`, `Parcial`, `No cumple`, `No aplica`).
+4. **3. Integración**: revisa por requisito los cuatro valores (`Puntaje ético`, `Amortiguación`, `Necesidad` y `Puntaje completo`) y despliega cada fila para ver los subpilares que amortiguan por vínculo directo y los que no tienen control directo.
+5. **4. Ranking y plan**: consulta el aviso de revisión humana, el bloque «Revisión inmediata, fuera del ranking» (críticos), el ranking con plan de corrección, las brechas organizacionales abiertas, la prueba de sensibilidad (7 variantes), la cobertura por pilar y los botones de exportación (`.md`, `.csv`, `.json`, importar `.json` y **Exportar matriz 52/52 (CSV)**).
 
 ---
 

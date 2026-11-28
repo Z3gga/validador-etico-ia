@@ -129,8 +129,8 @@
     renderReqList();
     renderActiveReq();
     renderOrgAudit();
-    renderMatrix();
-    renderReport();
+    renderIntegration();
+    renderPillarBars();
     renderPlan();
   }
 
@@ -192,12 +192,14 @@
     impEl.value = impVal;
     alcEl.value = alcVal;
 
-    const f1 = priority.fase1Deteccion([], { importancia: req.importancia, alcance: req.alcance });
+    const evalRes = engine.evaluateRequirement(req.answers, subIndex);
+    const f1 = priority.fase1Deteccion(evalRes.findings, { importancia: req.importancia, alcance: req.alcance });
+    const eticoTxt = priority.formatearNumero(f1.puntajeEtico);
     const signo = priority.formatearNumero(f1.necesidad, { signoPositivo: true });
     if (f1.advertencias.length > 0) {
-      warnEl.innerHTML = `<span class="triage-dot t-medio">Advertencia</span> ${esc(f1.advertencias.join(" "))} Necesidad usada: <strong>${esc(signo)}</strong>.`;
+      warnEl.innerHTML = `Puntaje ético (Fase 1): <strong>${esc(eticoTxt)}</strong> · Necesidad: <strong>${esc(signo)}</strong> · <span class="triage-dot t-medio">Advertencia</span> ${esc(f1.advertencias.join(" "))}`;
     } else {
-      warnEl.innerHTML = `Necesidad calculada (Fase 1): <strong>${esc(signo)}</strong> (importancia ${f1.importancia}, alcance ${f1.alcance}).`;
+      warnEl.innerHTML = `Puntaje ético (Fase 1): <strong>${esc(eticoTxt)}</strong> · Necesidad: <strong>${esc(signo)}</strong> (importancia ${f1.importancia}, alcance ${f1.alcance}).`;
     }
   }
 
@@ -254,10 +256,12 @@
             req.answers[q.id] = cur;
           }
           saveState();
+          renderNeedFields(req);
           renderQuestions(req);
           renderResults(req);
           renderReqList();
-          renderReport();
+          renderIntegration();
+          renderPillarBars();
           renderPlan();
         });
 
@@ -287,7 +291,7 @@
     if (res.findings.length === 0) {
       sum.innerHTML = `No se detectaron riesgos éticos activos para este requisito. Puede continuar al flujo normal de especificación y desarrollo.`;
     } else {
-      sum.innerHTML = `<strong>${primary.length} focos principales</strong> de atención inmediata${secondary.length ? ` (+ ${secondary.length} complementarios desplegables)` : ""} · Prioridad: <strong>${res.priorityScore}</strong>. <span class="muted" style="font-size:0.82rem">Ordenado por criticidad, peso heurístico (6–10) y respaldo en marcos/citas.</span>`;
+      sum.innerHTML = `<strong>${primary.length} focos principales</strong> de atención inmediata${secondary.length ? ` (+ ${secondary.length} complementarios desplegables)` : ""} · Índice de triaje: <strong>${res.priorityScore}</strong>. <span class="muted" style="font-size:0.82rem">Ordenado por criticidad, peso heurístico (6–10) y respaldo en marcos/citas.</span>`;
     }
 
     const list = document.getElementById("findings-list");
@@ -362,7 +366,8 @@
           state.orgAudit[oq.id] = b.dataset.st;
           saveState();
           renderOrgAudit();
-          renderReport();
+          renderIntegration();
+          renderPillarBars();
           renderPlan();
         });
       });
@@ -372,91 +377,117 @@
     document.getElementById("org-summary-pill").textContent = `${answered}/12 evaluados · ${gaps} brechas`;
   }
 
-  function renderMatrix() {
-    const container = document.getElementById("matrix-container");
-    const q = (document.getElementById("matrix-search").value || "").toLowerCase().trim();
-    const scopeFilter = document.getElementById("matrix-scope-filter").value;
-    container.innerHTML = "";
-
-    codebook.p.forEach((p, pi) => {
-      const matchingSubs = p.s.filter((s, si) => {
-        const id = (s.n.match(/^(\d+\.\d+)/) || ["", `${pi + 1}.${si + 1}`])[1];
-        const meta = subIndex[id];
-        if (scopeFilter !== "all" && meta.scope !== scopeFilter) return false;
-        if (!q) return true;
-        const hay = `${meta.name} ${meta.pillarName} ${meta.codes.join(" ")} ${meta.docs.join(" ")}`.toLowerCase();
-        return hay.includes(q);
-      });
-
-      if (!matchingSubs.length) return;
-
-      const pDiv = document.createElement("div");
-      pDiv.className = "matrix-pillar";
-      pDiv.style.setProperty("--h", p.h);
-      pDiv.innerHTML = `<div class="matrix-pillar-title">Pilar ${pi + 1}: ${esc(p.n)} (${matchingSubs.length})</div>`;
-
-      const grid = document.createElement("div");
-      grid.className = "matrix-sub-grid";
-      matchingSubs.forEach((s) => {
-        const id = s.n.match(/^(\d+\.\d+)/)[1];
-        const meta = subIndex[id];
-        const card = document.createElement("div");
-        card.className = "matrix-sub";
-        card.innerHTML = `
-          <div class="matrix-sub-top">
-            <strong style="font-size:0.9rem">${esc(meta.name)}</strong>
-            <span class="scope-tag">${meta.scope}</span>
-          </div>
-          <div class="matrix-codes">Códigos (${meta.codes.length}): ${esc(meta.codes.join(", "))}</div>
-          <button type="button" class="btn btn-ghost btn-sm">Ver ${meta.fragmentCount} fragmentos</button>
-        `;
-        card.querySelector("button").addEventListener("click", () => openTraceModal(id));
-        grid.appendChild(card);
-      });
-
-      pDiv.appendChild(grid);
-      container.appendChild(pDiv);
-    });
-  }
-
-  function renderReport() {
-    const wrap = document.getElementById("priority-table-wrap");
-    const pillarCounts = new Array(7).fill(0);
+  function renderIntegration() {
+    const wrap = document.getElementById("integration-wrap");
+    const pill = document.getElementById("integration-summary-pill");
+    if (!wrap || !priority) return;
 
     if (!state.requirements.length) {
-      wrap.innerHTML = `<p class="muted">Agrega requisitos en la pestaña 1 para ver la tabla de priorización.</p>`;
-    } else {
-      const triageRank = { critico: 4, alto: 3, medio: 2, bajo: 1 };
-      const rows = state.requirements.map((req) => {
-        const res = engine.evaluateRequirement(req.answers, subIndex);
-        res.findings.forEach((f) => pillarCounts[f.meta.pillarIndex]++);
-        return { req, res };
-      }).sort((a, b) =>
-        (triageRank[b.res.triage] || 0) - (triageRank[a.res.triage] || 0) ||
-        b.res.priorityScore - a.res.priorityScore
-      );
-
-      wrap.innerHTML = `
-        <table>
-          <thead>
-            <tr><th>ID</th><th>Requisito</th><th>Triaje</th><th>Subpilares detectados</th><th>Índice de triaje</th></tr>
-          </thead>
-          <tbody>
-            ${rows.map(({ req, res }) => `
-              <tr>
-                <td><strong>${esc(req.code)}</strong></td>
-                <td>${esc(req.title)}</td>
-                <td><span class="triage-dot t-${res.triage}">${esc(res.triage.toUpperCase())}</span></td>
-                <td>${res.findings.length ? esc(res.findings.map((f) => f.id).join(", ")) : "—"}</td>
-                <td><strong>${res.priorityScore}</strong></td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      `;
+      if (pill) pill.textContent = "0 requisitos";
+      wrap.innerHTML = `<p class="muted">Agrega requisitos en la pestaña 1 (Detección) para ver la integración de puntajes.</p>`;
+      return;
     }
 
-    // Add organizational gaps to pillar counts
+    const inputReqs = state.requirements.map((req) => {
+      const res = engine.evaluateRequirement(req.answers, subIndex);
+      return {
+        id: req.id,
+        code: req.code,
+        title: req.title,
+        triage: res.triage,
+        findings: res.findings,
+        importancia: req.importancia ?? null,
+        alcance: req.alcance ?? null
+      };
+    });
+
+    const plan = priority.evaluarPriorizacion(inputReqs, state.orgAudit);
+    const byId = {};
+    plan.ordenCompleto.forEach((item) => { byId[item.id] = item; });
+
+    const directSubs = new Set();
+    Object.values(priority.VINCULOS_DIRECTOS || {}).forEach((arr) => {
+      arr.forEach((s) => directSubs.add(s));
+    });
+
+    if (pill) {
+      pill.textContent = `${state.requirements.length} requisitos · ${plan.criticos.length} críticos`;
+    }
+
+    const rowsHtml = state.requirements.map((req) => {
+      const item = byId[req.id];
+      if (!item) return "";
+      const amortTxt = fmt2(-item.amortiguacion);
+      const necTxt = fmt2(item.necesidad, { signoPositivo: true });
+      const triageTxt = item.triage === "critico" ? "CRÍTICO" : item.triage.toUpperCase();
+
+      const conControl = item.correcciones.filter((c) => directSubs.has(c.id));
+      const sinControl = item.correcciones.filter((c) => !directSubs.has(c.id));
+
+      const conControlHtml = conControl.length
+        ? conControl.map((c) => `<li><strong>${esc(c.nombre)}</strong> — Factor: <strong>${fmt2(c.factor)}</strong> · Peso ${c.score}/10${c.enPuntaje ? ` · <span class="scope-tag">En puntaje (Top ${plan.parametros.K})</span>` : ""}</li>`).join("")
+        : `<li class="muted">Ningún hallazgo tiene control organizacional directo vinculado.</li>`;
+
+      const sinControlHtml = sinControl.length
+        ? sinControl.map((c) => `<li><strong>${esc(c.nombre)}</strong> — Factor: 1,00 (sin control directo) · Peso ${c.score}/10${c.enPuntaje ? ` · <span class="scope-tag">En puntaje (Top ${plan.parametros.K})</span>` : ""}</li>`).join("")
+        : `<li class="muted">Todos los hallazgos tienen control directo vinculado.</li>`;
+
+      return `
+        <tr>
+          <td><strong>${esc(item.code)}</strong></td>
+          <td>${esc(item.title)}</td>
+          <td><span class="triage-dot t-${item.triage}">${esc(triageTxt)}</span></td>
+          <td>${fmt2(item.puntajeEtico)}</td>
+          <td>${amortTxt}</td>
+          <td>${necTxt}</td>
+          <td><strong>${fmt2(item.puntajeCompleto)}</strong></td>
+        </tr>
+        <tr>
+          <td colspan="7" style="padding-top:0;border-bottom:1px solid var(--line)">
+            <details class="secondary-details" style="margin:4px 0 8px">
+              <summary>Ver desglose de amortiguación (${conControl.length} con control directo · ${sinControl.length} sin control directo)</summary>
+              <div style="margin-top:8px;font-size:0.86rem">
+                <div><strong>Subpilares que amortiguan (vínculo directo):</strong></div>
+                <ul style="margin:4px 0 8px 18px;padding:0">${conControlHtml}</ul>
+                <div><strong>Subpilares sin control directo:</strong></div>
+                <ul style="margin:4px 0 0 18px;padding:0">${sinControlHtml}</ul>
+              </div>
+            </details>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    wrap.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Requisito</th>
+              <th>Nivel de triaje</th>
+              <th>Puntaje ético</th>
+              <th>Amortiguación</th>
+              <th>Necesidad</th>
+              <th>Puntaje completo</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderPillarBars() {
+    const barsEl = document.getElementById("pillar-bars");
+    if (!barsEl) return;
+    const pillarCounts = new Array(7).fill(0);
+
+    state.requirements.forEach((req) => {
+      const res = engine.evaluateRequirement(req.answers, subIndex);
+      res.findings.forEach((f) => pillarCounts[f.meta.pillarIndex]++);
+    });
+
     engine.ORG_QUESTIONS.forEach((oq) => {
       const st = state.orgAudit[oq.id];
       if (st === "no" || st === "parcial") {
@@ -465,7 +496,6 @@
     });
 
     const maxP = Math.max(1, ...pillarCounts);
-    const barsEl = document.getElementById("pillar-bars");
     barsEl.innerHTML = codebook.p.map((p, i) => `
       <div class="pillar-bar-row" style="--h:${p.h}">
         <div class="pillar-bar-top">
@@ -679,6 +709,57 @@
     }
   }
 
+  function renderCodebookModal() {
+    const container = document.getElementById("codebook-modal-body");
+    const searchEl = document.getElementById("codebook-search");
+    const scopeEl = document.getElementById("codebook-scope-filter");
+    if (!container || !searchEl || !scopeEl) return;
+
+    const q = (searchEl.value || "").toLowerCase().trim();
+    const scopeFilter = scopeEl.value;
+    container.innerHTML = "";
+
+    codebook.p.forEach((p, pi) => {
+      const matchingSubs = p.s.filter((s, si) => {
+        const id = (s.n.match(/^(\d+\.\d+)/) || ["", `${pi + 1}.${si + 1}`])[1];
+        const meta = subIndex[id];
+        if (scopeFilter !== "all" && meta.scope !== scopeFilter) return false;
+        if (!q) return true;
+        const hay = `${meta.name} ${meta.pillarName} ${meta.codes.join(" ")} ${meta.docs.join(" ")}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (!matchingSubs.length) return;
+
+      const pDiv = document.createElement("div");
+      pDiv.className = "matrix-pillar";
+      pDiv.style.setProperty("--h", p.h);
+      pDiv.innerHTML = `<div class="matrix-pillar-title">Pilar ${pi + 1}: ${esc(p.n)} (${matchingSubs.length})</div>`;
+
+      const grid = document.createElement("div");
+      grid.className = "matrix-sub-grid";
+      matchingSubs.forEach((s) => {
+        const id = s.n.match(/^(\d+\.\d+)/)[1];
+        const meta = subIndex[id];
+        const card = document.createElement("div");
+        card.className = "matrix-sub";
+        card.innerHTML = `
+          <div class="matrix-sub-top">
+            <strong style="font-size:0.9rem">${esc(meta.name)}</strong>
+            <span class="scope-tag">${meta.scope}</span>
+          </div>
+          <div class="matrix-codes">Códigos (${meta.codes.length}): ${esc(meta.codes.join(", "))}</div>
+          <button type="button" class="btn btn-ghost btn-sm">Ver ${meta.fragmentCount} fragmentos</button>
+        `;
+        card.querySelector("button").addEventListener("click", () => openTraceModal(id));
+        grid.appendChild(card);
+      });
+
+      pDiv.appendChild(grid);
+      container.appendChild(pDiv);
+    });
+  }
+
   function openTraceModal(subId) {
     const meta = subIndex[subId];
     if (!meta) return;
@@ -756,6 +837,44 @@
       ]);
     });
     downloadFile("priorizacion_etica.csv", rows.map((r) => r.join(",")).join("\n"), "text/csv;charset=utf-8");
+  }
+
+  function csvCell(val) {
+    const str = String(val === undefined || val === null ? "" : val).replace(/\r?\n/g, " ");
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
+  function buildMatrix52CSV() {
+    const reqsBySub = {};
+    state.requirements.forEach((req) => {
+      const res = engine.evaluateRequirement(req.answers, subIndex);
+      res.findings.forEach((f) => {
+        if (!reqsBySub[f.id]) reqsBySub[f.id] = [];
+        reqsBySub[f.id].push(req.code);
+      });
+    });
+
+    const rows = [["Pilar", "Subpilar", "Códigos", "Documentos", "Fragmentos", "Requisitos"]];
+    codebook.p.forEach((p, pi) => {
+      p.s.forEach((s, si) => {
+        const id = (s.n.match(/^(\d+\.\d+)/) || ["", `${pi + 1}.${si + 1}`])[1];
+        const meta = subIndex[id];
+        const reqList = reqsBySub[id] ? reqsBySub[id].join("; ") : "";
+        rows.push([
+          csvCell(`Pilar ${pi + 1}: ${p.n}`),
+          csvCell(meta.name),
+          csvCell(meta.codes.join("; ")),
+          csvCell(meta.docs.join("; ")),
+          String(meta.fragmentCount),
+          csvCell(reqList)
+        ]);
+      });
+    });
+    return rows.map((r) => r.join(",")).join("\n");
+  }
+
+  function exportMatrix52CSV() {
+    downloadFile("matriz_trazabilidad_52.csv", buildMatrix52CSV(), "text/csv;charset=utf-8");
   }
 
   function exportJSON() {
@@ -935,7 +1054,8 @@
       if (id === "req-desc") req.desc = e.target.value;
       saveState();
       renderReqList();
-      renderReport();
+      renderIntegration();
+      renderPillarBars();
       renderPlan();
     });
   });
@@ -951,16 +1071,15 @@
       if (id === "req-alcance") req.alcance = v;
       saveState();
       renderNeedFields(req);
+      renderIntegration();
       renderPlan();
     });
   });
 
-  document.getElementById("matrix-search").addEventListener("input", renderMatrix);
-  document.getElementById("matrix-scope-filter").addEventListener("change", renderMatrix);
-
   document.getElementById("btn-export-md").addEventListener("click", exportMarkdown);
   document.getElementById("btn-export-csv").addEventListener("click", exportCSV);
   document.getElementById("btn-export-json").addEventListener("click", exportJSON);
+  document.getElementById("btn-export-matrix-csv").addEventListener("click", exportMatrix52CSV);
   document.getElementById("btn-import-json").addEventListener("click", () => {
     document.getElementById("import-json-input").click();
   });
@@ -970,10 +1089,23 @@
     e.target.value = "";
   });
 
-  const closeModal = () => { document.getElementById("trace-modal").hidden = true; };
-  document.getElementById("modal-close").addEventListener("click", closeModal);
-  document.getElementById("modal-close-bg").addEventListener("click", closeModal);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+  const closeTraceModal = () => { document.getElementById("trace-modal").hidden = true; };
+  const closeCodebookModal = () => { document.getElementById("codebook-modal").hidden = true; };
+  document.getElementById("modal-close").addEventListener("click", closeTraceModal);
+  document.getElementById("modal-close-bg").addEventListener("click", closeTraceModal);
+  document.getElementById("btn-open-codebook").addEventListener("click", () => {
+    renderCodebookModal();
+    document.getElementById("codebook-modal").hidden = false;
+  });
+  document.getElementById("codebook-modal-close").addEventListener("click", closeCodebookModal);
+  document.getElementById("codebook-modal-close-bg").addEventListener("click", closeCodebookModal);
+  document.getElementById("codebook-search").addEventListener("input", renderCodebookModal);
+  document.getElementById("codebook-scope-filter").addEventListener("change", renderCodebookModal);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!document.getElementById("trace-modal").hidden) closeTraceModal();
+    else closeCodebookModal();
+  });
 
   renderAll();
 })();
