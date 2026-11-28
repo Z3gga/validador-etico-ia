@@ -4,6 +4,7 @@
   const STORAGE_KEY = "validador_etico_v2_state";
   const codebook = window.CODEBOOK;
   const engine = window.EthicsEngine;
+  const priority = window.EthicsPriority;
   const subIndex = engine.buildSubpillarIndex(codebook);
 
   let state = loadState();
@@ -41,6 +42,8 @@
       code: code || `REQ-${String(state.requirements.length + 1).padStart(2, "0")}`,
       title: title || "Nuevo requisito",
       desc: desc || "",
+      importancia: null,
+      alcance: null,
       answers: answers || engine.defaultAnswers()
     };
     state.requirements.push(req);
@@ -56,6 +59,8 @@
         code: "REQ-01",
         title: "Catálogo interno de repuestos",
         desc: "El sistema debe permitir crear, editar, buscar y eliminar repuestos en el inventario de bodega.",
+        importancia: null,
+        alcance: null,
         answers: {
           ...engine.defaultAnswers(),
           q1: "crud",
@@ -68,6 +73,8 @@
         code: "REQ-02",
         title: "Alertas tempranas de deserción estudiantil",
         desc: "El sistema analiza asistencia, calificaciones y datos socioeconómicos para predecir riesgo de deserción y priorizar becas automáticamente.",
+        importancia: null,
+        alcance: null,
         answers: {
           q1: "ai_decide",
           q2: ["personas", "vulnerables"],
@@ -86,6 +93,8 @@
         code: "REQ-03",
         title: "Asistente conversacional de atención ciudadana",
         desc: "Chatbot con IA generativa que responde consultas sobre beneficios públicos sin intervención humana directa.",
+        importancia: null,
+        alcance: null,
         answers: {
           q1: "ai_interact",
           q2: ["personas"],
@@ -122,6 +131,7 @@
     renderOrgAudit();
     renderMatrix();
     renderReport();
+    renderPlan();
   }
 
   function renderReqList() {
@@ -165,9 +175,30 @@
     document.getElementById("req-code").value = req.code;
     document.getElementById("req-title").value = req.title;
     document.getElementById("req-desc").value = req.desc;
+    renderNeedFields(req);
 
     renderQuestions(req);
     renderResults(req);
+  }
+
+  function renderNeedFields(req) {
+    const impEl = document.getElementById("req-importancia");
+    const alcEl = document.getElementById("req-alcance");
+    const warnEl = document.getElementById("req-need-warning");
+    if (!impEl || !alcEl || !warnEl || !priority) return;
+
+    const impVal = req.importancia === 1 || req.importancia === 2 || req.importancia === 3 ? String(req.importancia) : "";
+    const alcVal = req.alcance === 1 || req.alcance === 2 || req.alcance === 3 ? String(req.alcance) : "";
+    impEl.value = impVal;
+    alcEl.value = alcVal;
+
+    const f1 = priority.fase1Deteccion([], { importancia: req.importancia, alcance: req.alcance });
+    const signo = f1.necesidad > 0 ? `+${f1.necesidad}` : String(f1.necesidad);
+    if (f1.advertencias.length > 0) {
+      warnEl.innerHTML = `<span class="triage-dot t-medio">Advertencia</span> ${esc(f1.advertencias.join(" "))} Necesidad usada: <strong>${esc(signo)}</strong>.`;
+    } else {
+      warnEl.innerHTML = `Necesidad calculada (Fase 1): <strong>${esc(signo)}</strong> (importancia ${f1.importancia}, alcance ${f1.alcance}).`;
+    }
   }
 
   function renderQuestions(req) {
@@ -227,6 +258,7 @@
           renderResults(req);
           renderReqList();
           renderReport();
+          renderPlan();
         });
 
         lbl.appendChild(input);
@@ -331,6 +363,7 @@
           saveState();
           renderOrgAudit();
           renderReport();
+          renderPlan();
         });
       });
       container.appendChild(div);
@@ -444,6 +477,207 @@
     `).join("");
   }
 
+  function fmt2(n) {
+    return Number(n).toFixed(2).replace(".", ",");
+  }
+
+  function renderPlan() {
+    const sumPill = document.getElementById("plan-summary-pill");
+    const warnWrap = document.getElementById("plan-warnings");
+    const critCard = document.getElementById("plan-critical-card");
+    const critWrap = document.getElementById("plan-critical-wrap");
+    const rankWrap = document.getElementById("plan-ranking-wrap");
+    const gapsWrap = document.getElementById("plan-gaps-wrap");
+    const sensWrap = document.getElementById("plan-sensitivity-wrap");
+    if (!priority || !rankWrap) return;
+
+    const inputReqs = state.requirements.map((req) => {
+      const res = engine.evaluateRequirement(req.answers, subIndex);
+      return {
+        id: req.id,
+        code: req.code,
+        title: req.title,
+        triage: res.triage,
+        findings: res.findings,
+        importancia: req.importancia ?? null,
+        alcance: req.alcance ?? null
+      };
+    });
+
+    const sens = priority.pruebaSensibilidad(inputReqs, state.orgAudit);
+    const plan = sens.base;
+
+    sumPill.textContent = `${plan.ordenCompleto.length} requisitos · ${plan.criticos.length} críticos · ${plan.brechas.length} brechas`;
+
+    // Advertencias de necesidad sin evaluar y controles sin evaluar
+    const warns = [...plan.advertenciasEmpresa];
+    const sinNec = plan.ordenCompleto.filter((r) => r.sinEvaluar.importancia || r.sinEvaluar.alcance);
+    if (sinNec.length > 0) {
+      warns.push(
+        `Importancia o alcance sin evaluar (se usa 2 por defecto) en: ${sinNec.map((r) => r.code).join(", ")}.`
+      );
+    }
+    warnWrap.innerHTML = warns.length
+      ? warns.map((w) => `<p class="muted" style="margin:4px 0"><span class="triage-dot t-medio">Advertencia</span> ${esc(w)}</p>`).join("")
+      : `<p class="muted" style="margin:4px 0">Todos los controles organizacionales y campos de necesidad están evaluados.</p>`;
+
+    const renderReqBlock = (items) => {
+      if (!items.length) {
+        return `<p class="muted">No hay requisitos en este bloque.</p>`;
+      }
+      const tableHtml = `
+        <div class="table-wrap" style="margin-bottom:14px">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ID</th>
+                <th>Requisito</th>
+                <th>Ético</th>
+                <th>Amort.</th>
+                <th>Necesidad</th>
+                <th>Completo</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((item) => {
+                const necTxt = item.necesidad > 0 ? `+${fmt2(item.necesidad)}` : fmt2(item.necesidad);
+                const warnMark = (item.sinEvaluar.importancia || item.sinEvaluar.alcance)
+                  ? ` <span class="scope-tag" title="${esc(item.advertencias.join(" "))}">⚠ def. 2</span>`
+                  : "";
+                return `
+                  <tr>
+                    <td>${item.posicion}</td>
+                    <td><strong>${esc(item.code)}</strong></td>
+                    <td>${esc(item.title)}${warnMark}</td>
+                    <td>${fmt2(item.puntajeEtico)}</td>
+                    <td>−${fmt2(item.amortiguacion)}</td>
+                    <td>${necTxt}</td>
+                    <td><strong>${fmt2(item.puntajeCompleto)}</strong></td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      const detailsHtml = items.map((item) => {
+        if (!item.correcciones.length) {
+          return `
+            <div class="finding-card" style="margin-bottom:10px">
+              <div class="finding-top">
+                <span class="finding-title">${esc(item.code)} · ${esc(item.title)}</span>
+                <span class="triage-dot t-${item.triage}">${esc(item.triage.toUpperCase())}</span>
+              </div>
+              <p class="muted" style="margin:4px 0">Sin hallazgos éticos activos que corregir.</p>
+            </div>
+          `;
+        }
+        const kCount = item.correcciones.filter((c) => c.enPuntaje).length;
+        const extraCount = item.correcciones.length - kCount;
+        return `
+          <details class="secondary-details" style="margin-bottom:10px">
+            <summary>${esc(item.code)} · ${esc(item.title)} — ${item.correcciones.length} subpilares a corregir (${kCount} en puntaje Top ${plan.parametros.K}${extraCount ? `, ${extraCount} complementarios` : ""})</summary>
+            <div class="secondary-list">
+              ${extraCount ? `<p class="muted" style="font-size:0.82rem;margin:0">Corregir un hallazgo fuera de los ${plan.parametros.K} destacados no cambia el puntaje; se muestra para completar el plan.</p>` : ""}
+              ${item.correcciones.map((c) => {
+                const otrosHtml = c.otrosRequisitos.length
+                  ? `<p class="muted" style="font-size:0.82rem;margin:4px 0 0"><strong>También mejora:</strong> ${c.otrosRequisitos.map((o) => `${esc(o.code)}${o.enPuntaje ? " (en puntaje)" : " (fuera de Top K)"}`).join(", ")}</p>`
+                  : `<p class="muted" style="font-size:0.82rem;margin:4px 0 0">No coincide con otros requisitos del backlog.</p>`;
+                return `
+                  <div class="finding-card${c.critical ? " critical" : ""}" style="${c.enPuntaje ? "border-color:var(--acc)" : ""}">
+                    <div class="finding-top">
+                      <span class="finding-title">${esc(c.nombre)}</span>
+                      <div class="finding-badges">
+                        <span class="scope-tag">${c.enPuntaje ? `En puntaje (Top ${plan.parametros.K})` : "Fuera de Top K"}</span>
+                        <span class="scope-tag">Peso ${c.score}/10</span>
+                        <span class="scope-tag">Factor ${fmt2(c.factor)}</span>
+                      </div>
+                    </div>
+                    <p class="finding-action" style="margin-bottom:4px">→ Acción sugerida: ${esc(c.action)}</p>
+                    ${otrosHtml}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </details>
+        `;
+      }).join("");
+
+      return tableHtml + detailsHtml;
+    };
+
+    if (plan.criticos.length > 0) {
+      critCard.hidden = false;
+      critWrap.innerHTML = renderReqBlock(plan.criticos);
+    } else {
+      critCard.hidden = true;
+      critWrap.innerHTML = "";
+    }
+
+    if (!plan.ordenCompleto.length) {
+      rankWrap.innerHTML = `<p class="muted">Agrega requisitos en la pestaña 1 para calcular el plan de reparación.</p>`;
+    } else {
+      rankWrap.innerHTML = renderReqBlock(plan.ranking);
+    }
+
+    // Brechas organizacionales abiertas
+    if (!plan.brechas.length) {
+      gapsWrap.innerHTML = `<p class="muted">No hay controles organizacionales en «parcial» o «no cumple».</p>`;
+    } else {
+      gapsWrap.innerHTML = plan.brechas.map((b) => {
+        const meta = subIndex[b.controlId];
+        const label = meta ? meta.name : b.controlId;
+        const stLabel = b.estado === "no" ? "No cumple" : "Parcial";
+        const stCls = b.estado === "no" ? "t-critico" : "t-medio";
+        let affText = "";
+        if (b.sinVinculoDirecto) {
+          affText = `<p class="muted" style="font-size:0.84rem;margin:4px 0 0">Sin vínculo directo en la tabla (no amortigua el puntaje; se muestra como brecha de proyecto).</p>`;
+        } else if (!b.requisitosAfectados.length) {
+          affText = `<p class="muted" style="font-size:0.84rem;margin:4px 0 0">Sin requisitos afectados actualmente (vínculos directos: ${esc(b.subpilaresDirectos.join(", "))}).</p>`;
+        } else {
+          affText = `<p style="font-size:0.86rem;margin:4px 0 0"><strong>Requisitos afectados:</strong> ${b.requisitosAfectados.map((r) => `${esc(r.code)} (${r.subpilares.map((s) => `${esc(s.id)}${s.enPuntaje ? "*" : ""}`).join(", ")})`).join(" · ")}</p>`;
+        }
+        return `
+          <div class="org-item" style="margin-bottom:8px">
+            <div class="org-item-top">
+              <strong>${esc(label)}</strong>
+              <span class="triage-dot ${stCls}">${stLabel}</span>
+            </div>
+            ${affText}
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Prueba de sensibilidad (7 variantes)
+    if (!plan.ordenCompleto.length) {
+      sensWrap.innerHTML = `<p class="muted">Agrega requisitos para ejecutar la prueba de sensibilidad.</p>`;
+    } else {
+      sensWrap.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Variante</th><th>Cambios de posición</th></tr>
+            </thead>
+            <tbody>
+              ${sens.variantes.map((v) => `
+                <tr>
+                  <td><strong>${esc(v.nombre)}</strong></td>
+                  <td>${v.sinCambios
+                    ? `<span class="triage-dot t-bajo">Sin cambios</span>`
+                    : v.cambios.map((c) => `${esc(c.code)}: #${c.posBase} → #${c.posVariante}`).join(" · ")
+                  }</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+  }
+
   function openTraceModal(subId) {
     const meta = subIndex[subId];
     if (!meta) return;
@@ -528,6 +762,8 @@
       generatedAt: new Date().toISOString(),
       requirements: state.requirements.map((req) => ({
         ...req,
+        importancia: req.importancia ?? null,
+        alcance: req.alcance ?? null,
         evaluation: engine.evaluateRequirement(req.answers, subIndex)
       })),
       organizationalAudit: state.orgAudit
@@ -564,6 +800,16 @@
       }
       if (r.desc !== undefined && typeof r.desc !== "string") {
         return `El campo 'desc' del requisito #${i + 1} debe ser texto.`;
+      }
+      if (r.importancia !== undefined && r.importancia !== null) {
+        if (typeof r.importancia !== "number" || !Number.isInteger(r.importancia) || r.importancia < 1 || r.importancia > 3) {
+          return `El campo 'importancia' del requisito #${i + 1} debe ser 1, 2, 3 o null.`;
+        }
+      }
+      if (r.alcance !== undefined && r.alcance !== null) {
+        if (typeof r.alcance !== "number" || !Number.isInteger(r.alcance) || r.alcance < 1 || r.alcance > 3) {
+          return `El campo 'alcance' del requisito #${i + 1} debe ser 1, 2, 3 o null.`;
+        }
       }
       if (r.answers !== undefined) {
         if (!r.answers || typeof r.answers !== "object" || Array.isArray(r.answers)) {
@@ -621,6 +867,8 @@
           code: r.code || "REQ",
           title: r.title || "Requisito importado",
           desc: r.desc || "",
+          importancia: r.importancia === 1 || r.importancia === 2 || r.importancia === 3 ? r.importancia : null,
+          alcance: r.alcance === 1 || r.alcance === 2 || r.alcance === 3 ? r.alcance : null,
           answers: { ...engine.defaultAnswers(), ...(r.answers || {}) }
         }));
         state.orgAudit = parsed.organizationalAudit ? { ...parsed.organizationalAudit } : {};
@@ -687,6 +935,22 @@
       saveState();
       renderReqList();
       renderReport();
+      renderPlan();
+    });
+  });
+
+  ["req-importancia", "req-alcance"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("change", (e) => {
+      const req = getActiveReq();
+      if (!req) return;
+      const v = e.target.value === "" ? null : Number(e.target.value);
+      if (id === "req-importancia") req.importancia = v;
+      if (id === "req-alcance") req.alcance = v;
+      saveState();
+      renderNeedFields(req);
+      renderPlan();
     });
   });
 

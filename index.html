@@ -27,6 +27,7 @@
       <button class="tab" data-tab="org" role="tab" aria-selected="false">2. Gobernanza del Proyecto (12)</button>
       <button class="tab" data-tab="matrix" role="tab" aria-selected="false">3. Trazabilidad 52/52</button>
       <button class="tab" data-tab="report" role="tab" aria-selected="false">4. Priorización y Exportar</button>
+      <button class="tab" data-tab="plan" role="tab" aria-selected="false">5. Plan de reparación</button>
     </nav>
 
     <main id="main-content">
@@ -70,6 +71,27 @@
                   <label for="req-desc">Descripción del requisito de software</label>
                   <textarea id="req-desc" rows="2" placeholder="Describe qué debe hacer el sistema en lenguaje funcional..."></textarea>
                 </div>
+                <div class="form-row" style="margin-top:10px;margin-bottom:0">
+                  <div class="field field-grow">
+                    <label for="req-importancia">Importancia para el sistema (Fase 1)</label>
+                    <select id="req-importancia">
+                      <option value="">Sin evaluar (usa 2 · Importante por defecto)</option>
+                      <option value="1">1 · Accesoria</option>
+                      <option value="2">2 · Importante</option>
+                      <option value="3">3 · Central</option>
+                    </select>
+                  </div>
+                  <div class="field field-grow">
+                    <label for="req-alcance">Alcance en usuarios (Fase 1)</label>
+                    <select id="req-alcance">
+                      <option value="">Sin evaluar (usa 2 · Un grupo por defecto)</option>
+                      <option value="1">1 · Pocas personas</option>
+                      <option value="2">2 · Un grupo</option>
+                      <option value="3">3 · Todos los usuarios</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="req-need-warning" class="muted" style="font-size:0.82rem;margin-top:6px"></div>
               </div>
 
               <div class="eval-grid">
@@ -155,6 +177,57 @@
           </div>
         </div>
       </section>
+      <!-- TAB 5: PLAN DE REPARACIÓN (MÉTODO V3.2) -->
+      <section id="tab-plan" class="tab-panel" hidden>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head">
+            <div>
+              <h2>Plan de reparación (Método v3.2 · 4 fases)</h2>
+              <p class="muted"><strong>Aviso:</strong> este ranking es un ordenamiento transparente de apoyo para <strong>revisión humana</strong>, no una decisión automática. Puntaje completo = Puntaje ético − Amortiguación + Necesidad (K = 5).</p>
+            </div>
+            <span id="plan-summary-pill" class="pill-info"></span>
+          </div>
+          <div id="plan-warnings"></div>
+        </div>
+
+        <div class="report-grid">
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div id="plan-critical-card" class="card" hidden>
+              <div class="card-head">
+                <div>
+                  <h2>Revisión inmediata, fuera del ranking</h2>
+                  <p class="muted">Requisitos con nivel de triaje crítico. Se muestran siempre arriba, ordenados por puntaje completo.</p>
+                </div>
+              </div>
+              <div id="plan-critical-wrap"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Ranking de priorización y plan de corrección</h2>
+                  <p class="muted">Ordenado por puntaje completo, luego puntaje ético y código. Se listan todos los hallazgos; solo los K destacados entran en el puntaje.</p>
+                </div>
+              </div>
+              <div id="plan-ranking-wrap"></div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="card">
+              <h2>Brechas organizacionales abiertas</h2>
+              <p class="muted">Controles en «parcial» o «no cumple» y requisitos afectados por vínculo directo (fuera del puntaje).</p>
+              <div id="plan-gaps-wrap"></div>
+            </div>
+
+            <div class="card">
+              <h2>Prueba de sensibilidad (7 variantes)</h2>
+              <p class="muted">Cambios de posición en el orden completo (incluyendo críticos) al variar los supuestos del método.</p>
+              <div id="plan-sensitivity-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -175,6 +248,7 @@
 
   <script src="data/codebook.js"></script>
   <script src="js/engine.js"></script>
+  <script src="js/priority.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
