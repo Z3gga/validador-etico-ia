@@ -237,7 +237,7 @@
     if (diffCompleto !== 0) return diffCompleto;
     const diffEtico = redondear2(b.puntajeEtico) - redondear2(a.puntajeEtico);
     if (diffEtico !== 0) return diffEtico;
-    return String(a.code || "").localeCompare(String(b.code || ""));
+    return String(a.code || "").localeCompare(String(b.code || ""), "es", { numeric: true });
   }
 
   // Fase 4: Ranking, plan de corrección y brechas

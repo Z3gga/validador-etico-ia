@@ -14,7 +14,20 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.requirements)) return parsed;
+        if (parsed && Array.isArray(parsed.requirements)) {
+          const err = validateImportedPayload({
+            requirements: parsed.requirements,
+            organizationalAudit: parsed.orgAudit
+          });
+          if (!err) {
+            return {
+              theme: parsed.theme === "dark" ? "dark" : "light",
+              activeReqId: typeof parsed.activeReqId === "string" ? parsed.activeReqId : null,
+              requirements: parsed.requirements,
+              orgAudit: parsed.orgAudit && typeof parsed.orgAudit === "object" ? parsed.orgAudit : {}
+            };
+          }
+        }
       }
     } catch (_) {}
     return {
@@ -53,6 +66,12 @@
   }
 
   function loadDemoRequirements() {
+    if (state.requirements.length > 0 || Object.keys(state.orgAudit || {}).length > 0) {
+      if (!confirm("Esto reemplazará los requisitos y la evaluación de empresa actuales por los 3 ejemplos. ¿Continuar?")) {
+        return;
+      }
+    }
+    state.orgAudit = {};
     state.requirements = [
       {
         id: uid(),
@@ -284,14 +303,14 @@
     badge.textContent = res.triageLabel;
 
     const sum = document.getElementById("results-summary");
-    const primary = res.findings.filter((f) => f.critical || f.score >= 8).slice(0, 5);
+    const primary = res.findings.slice(0, 5);
     const primaryIds = new Set(primary.map((f) => f.id));
     const secondary = res.findings.filter((f) => !primaryIds.has(f.id));
 
     if (res.findings.length === 0) {
       sum.innerHTML = `No se detectaron riesgos éticos activos para este requisito. Puede continuar al flujo normal de especificación y desarrollo.`;
     } else {
-      sum.innerHTML = `<strong>${primary.length} focos principales</strong> de atención inmediata${secondary.length ? ` (+ ${secondary.length} complementarios desplegables)` : ""} · Índice de triaje: <strong>${res.priorityScore}</strong>. <span class="muted" style="font-size:0.82rem">Ordenado por criticidad, peso heurístico (6–10) y respaldo en marcos/citas.</span>`;
+      sum.innerHTML = `<strong>${primary.length} focos principales (Top 5 que puntúan)</strong>${secondary.length ? ` (+ ${secondary.length} complementarios desplegables)` : ""} · Índice de triaje: <strong>${res.priorityScore}</strong>. <span class="muted" style="font-size:0.82rem">Ordenado por criticidad, peso heurístico (6–10) y respaldo en marcos/citas.</span>`;
     }
 
     const list = document.getElementById("findings-list");
@@ -725,7 +744,8 @@
         const meta = subIndex[id];
         if (scopeFilter !== "all" && meta.scope !== scopeFilter) return false;
         if (!q) return true;
-        const hay = `${meta.name} ${meta.pillarName} ${meta.codes.join(" ")} ${meta.docs.join(" ")}`.toLowerCase();
+        const fragsTxt = meta.fragments.map((f) => `${f.id} ${f.t} ${f.j}`).join(" ");
+        const hay = `${meta.name} ${meta.pillarName} ${meta.justification} ${meta.codes.join(" ")} ${meta.docs.join(" ")} ${fragsTxt}`.toLowerCase();
         return hay.includes(q);
       });
 
@@ -797,51 +817,127 @@
     URL.revokeObjectURL(a.href);
   }
 
-  function exportMarkdown() {
-    const lines = ["# Informe de Evaluación Ética de Requisitos con IA", ""];
-    lines.push("## 1. Priorización de Requisitos", "");
-    state.requirements.forEach((req) => {
+  function buildPriorityInputs() {
+    return state.requirements.map((req) => {
       const res = engine.evaluateRequirement(req.answers, subIndex);
-      lines.push(`### ${req.code}: ${req.title}`);
-      lines.push(`- **Triaje:** ${res.triageLabel} (Índice de triaje: ${res.priorityScore})`);
-      if (req.desc) lines.push(`- **Descripción:** ${req.desc}`);
-      if (!res.findings.length) {
-        lines.push("- Sin riesgos éticos activos.");
-      } else {
-        res.findings.forEach((f) => {
-          lines.push(`  - **${f.meta.name}** (Peso ${f.score}/10): ${f.reason} *Acción:* ${f.action}`);
-        });
-      }
-      lines.push("");
+      return {
+        id: req.id,
+        code: req.code,
+        title: req.title,
+        desc: req.desc || "",
+        triage: res.triage,
+        triageLabel: res.triageLabel,
+        priorityScore: res.priorityScore,
+        findings: res.findings,
+        importancia: req.importancia ?? null,
+        alcance: req.alcance ?? null
+      };
     });
+  }
 
-    lines.push("## 2. Gobernanza del Proyecto (12 Subpilares Organizacionales)", "");
+  function exportMarkdown() {
+    const inputs = buildPriorityInputs();
+    const sens = priority.pruebaSensibilidad(inputs, state.orgAudit);
+    const plan = sens.base;
+    const byId = Object.fromEntries(inputs.map((x) => [x.id, x]));
+
+    const lines = [
+      "# Informe de Evaluación y Priorización Ética de Requisitos con IA (Método v3.2)",
+      "",
+      "> **Aviso:** este ranking es un ordenamiento transparente de apoyo para revisión humana, no una decisión automática.",
+      ""
+    ];
+
+    const renderSection = (title, items) => {
+      lines.push(`## ${title}`, "");
+      if (!items.length) {
+        lines.push("Sin requisitos en este bloque.", "");
+        return;
+      }
+      items.forEach((item) => {
+        const raw = byId[item.id] || {};
+        lines.push(`### #${item.posicion} · ${item.code}: ${item.title}`);
+        lines.push(`- **Triaje:** ${raw.triageLabel || item.triage} (Índice de triaje: ${raw.priorityScore ?? 0})`);
+        lines.push(`- **Método v3.2:** Puntaje completo **${fmt2(item.puntajeCompleto)}** = Ético ${fmt2(item.puntajeEtico)} − Amortiguación ${fmt2(item.amortiguacion)} + Necesidad ${fmt2(item.necesidad, { signoPositivo: true })}`);
+        if (raw.desc) lines.push(`- **Descripción:** ${raw.desc}`);
+        if (!item.correcciones.length) {
+          lines.push("- Sin riesgos éticos activos.");
+        } else {
+          item.correcciones.forEach((c) => {
+            const tag = c.enPuntaje ? `[Top ${plan.parametros.K}]` : "[Complementario]";
+            lines.push(`  - **${c.nombre}** ${tag} (Peso ${c.score}/10, Factor ${fmt2(c.factor)}): ${c.reason} *Acción:* ${c.action}`);
+          });
+        }
+        lines.push("");
+      });
+    };
+
+    if (plan.criticos.length) {
+      renderSection("1. Revisión inmediata, fuera del ranking (Críticos)", plan.criticos);
+    }
+    renderSection("2. Ranking de Priorización de Requisitos", plan.ranking);
+
+    lines.push("## 3. Gobernanza del Proyecto (12 Subpilares Organizacionales)", "");
     engine.ORG_QUESTIONS.forEach((oq) => {
       const st = state.orgAudit[oq.id] || "sin evaluar";
       lines.push(`- **${subIndex[oq.id].name}**: \`${st}\``);
+    });
+    lines.push("");
+
+    lines.push("## 4. Brechas Organizacionales Abiertas", "");
+    if (!plan.brechas.length) {
+      lines.push("No hay controles en «parcial» o «no cumple».", "");
+    } else {
+      plan.brechas.forEach((b) => {
+        const meta = subIndex[b.controlId];
+        const aff = b.sinVinculoDirecto
+          ? "Sin vínculo directo en la tabla"
+          : (b.requisitosAfectados.length ? b.requisitosAfectados.map((r) => `${r.code} (${r.subpilares.map((s) => s.id).join(", ")})`).join(" · ") : "Sin requisitos afectados");
+        lines.push(`- **${meta ? meta.name : b.controlId}** (\`${b.estado}\`): ${aff}`);
+      });
+      lines.push("");
+    }
+
+    lines.push("## 5. Prueba de Sensibilidad (7 Variantes)", "");
+    sens.variantes.forEach((v) => {
+      const ch = v.sinCambios ? "Sin cambios" : v.cambios.map((c) => `${c.code}: #${c.posBase}→#${c.posVariante}`).join(" · ");
+      lines.push(`- **${v.nombre}**: ${ch}`);
     });
 
     downloadFile("informe_validador_etico.md", lines.join("\n"), "text/markdown;charset=utf-8");
   }
 
+  function csvCell(val) {
+    let str = String(val === undefined || val === null ? "" : val).replace(/\r?\n/g, " ");
+    if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
   function exportCSV() {
-    const rows = [["ID", "Titulo", "Triaje", "Índice de triaje", "Subpilares"]];
-    state.requirements.forEach((req) => {
-      const res = engine.evaluateRequirement(req.answers, subIndex);
+    const inputs = buildPriorityInputs();
+    const plan = priority.evaluarPriorizacion(inputs, state.orgAudit);
+    const byId = Object.fromEntries(inputs.map((x) => [x.id, x]));
+    const rows = [[
+      "Posicion", "Bloque", "ID", "Titulo", "Triaje", "Índice de triaje",
+      "Puntaje etico", "Amortiguacion", "Necesidad", "Puntaje completo", "Subpilares"
+    ]];
+    plan.ordenCompleto.forEach((item) => {
+      const raw = byId[item.id] || {};
       rows.push([
-        req.code,
-        `"${(req.title || "").replace(/"/g, '""')}"`,
-        res.triage,
-        res.priorityScore,
-        `"${res.findings.map((f) => f.id).join("; ")}"`
+        String(item.posicion),
+        csvCell(item.triage === "critico" ? "Revisión inmediata" : "Ranking"),
+        csvCell(item.code),
+        csvCell(item.title),
+        csvCell(item.triage),
+        String(raw.priorityScore ?? 0),
+        csvCell(fmt2(item.puntajeEtico)),
+        csvCell(fmt2(item.amortiguacion)),
+        csvCell(fmt2(item.necesidad, { signoPositivo: true })),
+        csvCell(fmt2(item.puntajeCompleto)),
+        csvCell(item.findings.map((f) => f.id).join("; "))
       ]);
     });
     downloadFile("priorizacion_etica.csv", rows.map((r) => r.join(",")).join("\n"), "text/csv;charset=utf-8");
-  }
-
-  function csvCell(val) {
-    const str = String(val === undefined || val === null ? "" : val).replace(/\r?\n/g, " ");
-    return `"${str.replace(/"/g, '""')}"`;
   }
 
   function buildMatrix52CSV() {
@@ -878,15 +974,55 @@
   }
 
   function exportJSON() {
+    const inputs = buildPriorityInputs();
+    const sens = priority.pruebaSensibilidad(inputs, state.orgAudit);
+    const plan = sens.base;
     const payload = {
       generatedAt: new Date().toISOString(),
-      requirements: state.requirements.map((req) => ({
-        ...req,
-        importancia: req.importancia ?? null,
-        alcance: req.alcance ?? null,
-        evaluation: engine.evaluateRequirement(req.answers, subIndex)
-      })),
-      organizationalAudit: state.orgAudit
+      methodVersion: "v3.2",
+      requirements: state.requirements.map((req) => {
+        const ev = engine.evaluateRequirement(req.answers, subIndex);
+        return {
+          ...req,
+          importancia: req.importancia ?? null,
+          alcance: req.alcance ?? null,
+          evaluation: {
+            triage: ev.triage,
+            triageLabel: ev.triageLabel,
+            priorityScore: ev.priorityScore,
+            findings: ev.findings.map((f) => ({
+              id: f.id,
+              score: f.score,
+              critical: f.critical,
+              reason: f.reason,
+              action: f.action
+            }))
+          }
+        };
+      }),
+      organizationalAudit: state.orgAudit,
+      prioritizationV3_2: {
+        parametros: plan.parametros,
+        ordenCompleto: plan.ordenCompleto.map((item) => ({
+          posicion: item.posicion,
+          bloque: item.triage === "critico" ? "critico" : "ranking",
+          id: item.id,
+          code: item.code,
+          title: item.title,
+          triage: item.triage,
+          puntajeEtico: item.puntajeEtico,
+          amortiguacion: item.amortiguacion,
+          necesidad: item.necesidad,
+          puntajeCompleto: item.puntajeCompleto
+        })),
+        brechas: plan.brechas,
+        sensibilidad: sens.variantes.map((v) => ({
+          clave: v.clave,
+          nombre: v.nombre,
+          sinCambios: v.sinCambios,
+          cambios: v.cambios
+        }))
+      }
     };
     downloadFile("validador_etico_export.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
   }
@@ -899,21 +1035,34 @@
       return "Falta el arreglo 'requirements' en el JSON.";
     }
 
-    const qById = {};
+    const qById = Object.create(null);
     engine.QUESTIONS.forEach((q) => {
       qById[q.id] = {
         type: q.type,
+        exclusive: q.exclusive || null,
         allowed: new Set(q.options.map((o) => o.v))
       };
     });
+
+    const seenIds = new Set();
+    const seenCodes = new Set();
 
     for (let i = 0; i < parsed.requirements.length; i++) {
       const r = parsed.requirements[i];
       if (!r || typeof r !== "object" || Array.isArray(r)) {
         return `El requisito #${i + 1} no es un objeto válido.`;
       }
+      if (typeof r.id === "string" && r.id) {
+        if (seenIds.has(r.id)) return `ID interno duplicado '${r.id}' en el requisito #${i + 1}.`;
+        seenIds.add(r.id);
+      }
       if (r.code !== undefined && typeof r.code !== "string") {
         return `El campo 'code' del requisito #${i + 1} debe ser texto.`;
+      }
+      const normCode = typeof r.code === "string" ? r.code.trim().toLowerCase() : "";
+      if (normCode) {
+        if (seenCodes.has(normCode)) return `Código duplicado '${r.code}' en el requisito #${i + 1}.`;
+        seenCodes.add(normCode);
       }
       if (r.title !== undefined && typeof r.title !== "string") {
         return `El campo 'title' del requisito #${i + 1} debe ser texto.`;
@@ -936,7 +1085,7 @@
           return `El campo 'answers' del requisito #${i + 1} debe ser un objeto.`;
         }
         for (const [qid, val] of Object.entries(r.answers)) {
-          const spec = qById[qid];
+          const spec = Object.prototype.hasOwnProperty.call(qById, qid) ? qById[qid] : null;
           if (!spec) {
             return `Pregunta desconocida '${qid}' en el requisito #${i + 1}.`;
           }
@@ -947,6 +1096,9 @@
           } else {
             if (!Array.isArray(val) || val.some((v) => typeof v !== "string" || !spec.allowed.has(v))) {
               return `Lista de opciones inválida para '${qid}' en el requisito #${i + 1}.`;
+            }
+            if (spec.exclusive && val.length > 1 && val.includes(spec.exclusive)) {
+              return `Opción exclusiva '${spec.exclusive}' mezclada con otras en '${qid}' del requisito #${i + 1}.`;
             }
           }
         }
@@ -981,6 +1133,11 @@
         if (errMsg) {
           alert("JSON inválido: " + errMsg);
           return;
+        }
+        if (state.requirements.length > 0 || Object.keys(state.orgAudit || {}).length > 0) {
+          if (!confirm("Importar este archivo reemplazará el proyecto actual. ¿Continuar?")) {
+            return;
+          }
         }
         state.requirements = parsed.requirements.map((r) => ({
           id: typeof r.id === "string" && r.id ? r.id : uid(),
@@ -1039,6 +1196,7 @@
   document.getElementById("btn-delete-req").addEventListener("click", () => {
     const req = getActiveReq();
     if (!req) return;
+    if (!confirm(`¿Eliminar el requisito "${req.code} · ${req.title || "Sin título"}"?`)) return;
     state.requirements = state.requirements.filter((r) => r.id !== req.id);
     state.activeReqId = state.requirements[0] ? state.requirements[0].id : null;
     saveState();
@@ -1103,8 +1261,10 @@
   document.getElementById("codebook-scope-filter").addEventListener("change", renderCodebookModal);
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (!document.getElementById("trace-modal").hidden) closeTraceModal();
-    else closeCodebookModal();
+    const traceModal = document.getElementById("trace-modal");
+    const codebookModal = document.getElementById("codebook-modal");
+    if (traceModal && !traceModal.hidden) closeTraceModal();
+    else if (codebookModal && !codebookModal.hidden) closeCodebookModal();
   });
 
   renderAll();
