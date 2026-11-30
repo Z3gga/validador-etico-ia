@@ -421,7 +421,7 @@
     });
 
     const plan = priority.evaluarPriorizacion(inputReqs, state.orgAudit);
-    const byId = {};
+    const byId = Object.create(null);
     plan.ordenCompleto.forEach((item) => { byId[item.id] = item; });
 
     const directSubs = new Set();
@@ -1046,6 +1046,7 @@
 
     const seenIds = new Set();
     const seenCodes = new Set();
+    const forbiddenKeys = new Set(["__proto__", "constructor", "prototype"]);
 
     for (let i = 0; i < parsed.requirements.length; i++) {
       const r = parsed.requirements[i];
@@ -1053,6 +1054,7 @@
         return `El requisito #${i + 1} no es un objeto válido.`;
       }
       if (typeof r.id === "string" && r.id) {
+        if (forbiddenKeys.has(r.id.trim().toLowerCase())) return `ID interno no permitido '${r.id}' en el requisito #${i + 1}.`;
         if (seenIds.has(r.id)) return `ID interno duplicado '${r.id}' en el requisito #${i + 1}.`;
         seenIds.add(r.id);
       }
@@ -1061,6 +1063,7 @@
       }
       const normCode = typeof r.code === "string" ? r.code.trim().toLowerCase() : "";
       if (normCode) {
+        if (forbiddenKeys.has(normCode)) return `Código no permitido '${r.code}' en el requisito #${i + 1}.`;
         if (seenCodes.has(normCode)) return `Código duplicado '${r.code}' en el requisito #${i + 1}.`;
         seenCodes.add(normCode);
       }
