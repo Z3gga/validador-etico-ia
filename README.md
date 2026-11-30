@@ -41,8 +41,8 @@ validador-etico-ia/
 ## Cómo usar (4 pestañas · 4 fases del método v3.2)
 
 1. Abre `index.html` en tu navegador (doble clic o arrastrando el archivo).
-2. **1. Detección**: carga los ejemplos de prueba o crea nuevos requisitos, define **importancia** y **alcance** (necesidad), responde el cuestionario adaptativo y revisa en vivo el triaje, el puntaje ético y el modal de trazabilidad («Ver códigos y fragmentos»).
-3. **2. Empresa**: evalúa una sola vez los 12 controles organizacionales del proyecto (`Sí cumple`, `Parcial`, `No cumple`, `No aplica`).
+2. **1. Empresa**: evalúa una sola vez los 12 controles organizacionales del proyecto (`Sí cumple`, `Parcial`, `No cumple`, `No aplica`).
+3. **2. Detección**: carga los ejemplos de prueba o crea nuevos requisitos, define **importancia** y **alcance** (necesidad), responde el cuestionario adaptativo y revisa en vivo el triaje, el puntaje ético y el modal de trazabilidad («Ver códigos y fragmentos»).
 4. **3. Integración**: revisa por requisito los cuatro valores (`Puntaje ético`, `Amortiguación`, `Necesidad` y `Puntaje completo`) y despliega cada fila para ver los subpilares que amortiguan por vínculo directo y los que no tienen control directo.
 5. **4. Ranking y plan**: consulta el aviso de revisión humana, el bloque «Revisión inmediata, fuera del ranking» (críticos), el ranking con plan de corrección, las brechas organizacionales abiertas, la prueba de sensibilidad (7 variantes), la cobertura por pilar y los botones de exportación (`.md`, `.csv`, `.json`, importar `.json` y **Exportar matriz 52/52 (CSV)**).
 

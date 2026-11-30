@@ -24,15 +24,29 @@
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Vistas principales">
-      <button class="tab active" data-tab="reqs" role="tab" aria-selected="true">1. Detección (<span id="count-reqs">0</span>)</button>
-      <button class="tab" data-tab="org" role="tab" aria-selected="false">2. Empresa (12)</button>
+      <button class="tab active" data-tab="org" role="tab" aria-selected="true">1. Empresa (12)</button>
+      <button class="tab" data-tab="reqs" role="tab" aria-selected="false">2. Detección (<span id="count-reqs">0</span>)</button>
       <button class="tab" data-tab="integration" role="tab" aria-selected="false">3. Integración</button>
       <button class="tab" data-tab="plan" role="tab" aria-selected="false">4. Ranking y plan</button>
     </nav>
 
     <main id="main-content">
-      <!-- TAB 1: REQUISITOS -->
-      <section id="tab-reqs" class="tab-panel active">
+      <!-- TAB 1: EMPRESA (12 CONTROLES ORGANIZACIONALES) -->
+      <section id="tab-org" class="tab-panel active">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Auditoría de Gobernanza del Proyecto (12 subpilares organizacionales)</h2>
+              <p class="muted">Aquí se responden 12 controles que dependen de la organización, no de un requisito concreto. Se responden una vez por proyecto. Un control en «sí cumple» o «parcial» amortigua el puntaje de los problemas que cubre. Un control en «no cumple» no amortigua nada, pero aparece como brecha.</p>
+            </div>
+            <div id="org-summary-pill" class="pill-info"></div>
+          </div>
+          <div id="org-list" class="org-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DETECCIÓN (REQUISITOS) -->
+      <section id="tab-reqs" class="tab-panel" hidden>
         <div class="reqs-layout">
           <aside class="sidebar card">
             <div class="sidebar-head">
@@ -115,20 +129,6 @@
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <!-- TAB 2: GOBERNANZA ORGANIZACIONAL (12 SUBPILARES) -->
-      <section id="tab-org" class="tab-panel" hidden>
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2>Auditoría de Gobernanza del Proyecto (12 subpilares organizacionales)</h2>
-              <p class="muted">Aquí se responden 12 controles que dependen de la organización, no de un requisito concreto. Se responden una vez por proyecto. Un control en «sí cumple» o «parcial» amortigua el puntaje de los problemas que cubre. Un control en «no cumple» no amortigua nada, pero aparece como brecha.</p>
-            </div>
-            <div id="org-summary-pill" class="pill-info"></div>
-          </div>
-          <div id="org-list" class="org-list"></div>
         </div>
       </section>
 

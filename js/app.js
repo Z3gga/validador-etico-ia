@@ -384,7 +384,7 @@
 
     if (!state.requirements.length) {
       if (pill) pill.textContent = "0 requisitos";
-      wrap.innerHTML = `<p class="muted">Agrega requisitos en la pestaña 1 (Detección) para ver la integración de puntajes.</p>`;
+      wrap.innerHTML = `<p class="muted">Agrega requisitos en la pestaña 2 (Detección) para ver la integración de puntajes.</p>`;
       return;
     }
 
@@ -648,7 +648,7 @@
     }
 
     if (!plan.ordenCompleto.length) {
-      rankWrap.innerHTML = `<p class="muted">Agrega requisitos en la pestaña 1 para calcular el plan de reparación.</p>`;
+      rankWrap.innerHTML = `<p class="muted">Agrega requisitos en la pestaña 2 (Detección) para calcular el plan de reparación.</p>`;
     } else {
       rankWrap.innerHTML = renderReqBlock(plan.ranking);
     }
