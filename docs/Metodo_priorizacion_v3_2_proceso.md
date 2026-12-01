@@ -12,38 +12,14 @@
 
 | Fase | Entrada | Salida |
 |---|---|---|
-| 1. Detección | Requisitos con su ficha de 10 preguntas y 2 preguntas de necesidad | Puntaje ético y necesidad (2 salidas separadas) |
-| 2. Empresa | Estado de los 12 controles organizacionales y tabla de vínculos | Amortiguación del puntaje ético por requisito |
+| 1. Empresa | Estado de los 12 controles organizacionales y tabla de vínculos | Amortiguación del puntaje ético por requisito y brechas |
+| 2. Detección | Requisitos con su ficha de 10 preguntas y 2 preguntas de necesidad | Puntaje ético y necesidad (2 salidas separadas) |
 | 3. Integración | Salidas de las fases 1 y 2 | Puntaje completo por requisito |
 | 4. Ranking | Puntajes completos y palancas | Orden de requisitos y correcciones que aportan a otros |
 
 ---
 
-## Fase 1. Detección
-
-**Entrada.** Cada requisito con su ficha de 10 preguntas (motor de triaje, sin cambios) y dos preguntas de necesidad:
-
-- **Importancia para el sistema:** central (3), importante (2) o accesoria (1).
-- **Alcance:** pocas personas (1), un grupo (2) o todos los usuarios (3).
-
-**Proceso.**
-
-1. El motor devuelve los hallazgos del requisito, cada uno con su peso (6 a 10) y su subpilar.
-
-   Si importancia o alcance no están evaluados, se usa 2 en el que falte y se muestra una advertencia. Con 2 y 2, la necesidad es 0.
-2. Puntaje ético = suma de los K pesos más altos, dividida entre K. Con K = 5 por defecto. Los hallazgos se toman en el orden que devuelve el motor. Si hay menos de K hallazgos, se suman los que haya y se divide igualmente entre K. Así cuentan la cantidad de problemas (hasta K) y su gravedad.
-3. Necesidad = (importancia − 2) + (alcance − 2). Va de −2 a +2.
-
-**Salidas separadas.**
-
-- **Puntaje ético** (0 a 10 aproximadamente).
-- **Necesidad** (−2 a +2).
-
-Mantenerlas separadas permite que la fase 3 muestre cuánto aporta cada una.
-
----
-
-## Fase 2. Empresa
+## Fase 1. Empresa
 
 **Idea.** Los controles organizacionales que funcionan amortiguan los problemas de los requisitos que cubren. Un control que no cumple no amortigua nada.
 
@@ -67,6 +43,30 @@ Mantenerlas separadas permite que la fase 3 muestre cuánto aporta cada una.
 **Salida.** Amortiguación del puntaje ético por requisito, junto con la lista de controles que no cumplen o están en parcial.
 
 **Nota.** Un control que no cumple no sube el puntaje. Para que el riesgo no quede oculto, esos controles aparecen en el informe como brechas, aparte del ranking.
+
+---
+
+## Fase 2. Detección
+
+**Entrada.** Cada requisito con su ficha de 10 preguntas (motor de triaje, sin cambios) y dos preguntas de necesidad:
+
+- **Importancia para el sistema:** central (3), importante (2) o accesoria (1).
+- **Alcance:** pocas personas (1), un grupo (2) o todos los usuarios (3).
+
+**Proceso.**
+
+1. El motor devuelve los hallazgos del requisito, cada uno con su peso (6 a 10) y su subpilar.
+
+   Si importancia o alcance no están evaluados, se usa 2 en el que falte y se muestra una advertencia. Con 2 y 2, la necesidad es 0.
+2. Puntaje ético = suma de los K pesos más altos, dividida entre K. Con K = 5 por defecto. Los hallazgos se toman en el orden que devuelve el motor. Si hay menos de K hallazgos, se suman los que haya y se divide igualmente entre K. Así cuentan la cantidad de problemas (hasta K) y su gravedad.
+3. Necesidad = (importancia − 2) + (alcance − 2). Va de −2 a +2.
+
+**Salidas separadas.**
+
+- **Puntaje ético** (0 a 10 aproximadamente).
+- **Necesidad** (−2 a +2).
+
+Mantenerlas separadas permite que la fase 3 muestre cuánto aporta cada una.
 
 ---
 

@@ -216,9 +216,9 @@
     const eticoTxt = priority.formatearNumero(f1.puntajeEtico);
     const signo = priority.formatearNumero(f1.necesidad, { signoPositivo: true });
     if (f1.advertencias.length > 0) {
-      warnEl.innerHTML = `Puntaje ético (Fase 1): <strong>${esc(eticoTxt)}</strong> · Necesidad: <strong>${esc(signo)}</strong> · <span class="triage-dot t-medio">Advertencia</span> ${esc(f1.advertencias.join(" "))}`;
+      warnEl.innerHTML = `Puntaje ético (Fase 2): <strong>${esc(eticoTxt)}</strong> · Necesidad: <strong>${esc(signo)}</strong> · <span class="triage-dot t-medio">Advertencia</span> ${esc(f1.advertencias.join(" "))}`;
     } else {
-      warnEl.innerHTML = `Puntaje ético (Fase 1): <strong>${esc(eticoTxt)}</strong> · Necesidad: <strong>${esc(signo)}</strong> (importancia ${f1.importancia}, alcance ${f1.alcance}).`;
+      warnEl.innerHTML = `Puntaje ético (Fase 2): <strong>${esc(eticoTxt)}</strong> · Necesidad: <strong>${esc(signo)}</strong> (importancia ${f1.importancia}, alcance ${f1.alcance}).`;
     }
   }
 
